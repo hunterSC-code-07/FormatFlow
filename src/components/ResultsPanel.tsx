@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { Archive, CheckCircle2, Download, RefreshCw } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Archive, Check, Download, RefreshCw, Trash2 } from 'lucide-react';
+import { deleteAiJob } from '../services/aiClient';
+import { deleteWorkerJob } from '../services/workerClient';
 import { ProcessedArtifact } from '../types/tools';
 import {
   createZipFromArtifacts,
@@ -7,6 +9,7 @@ import {
   formatBytes,
   getCompressionRatioText,
 } from '../utils/fileHelpers';
+import { CloudExportButtons } from './CloudImportExport';
 
 interface ResultsPanelProps {
   artifacts: ProcessedArtifact[];
@@ -20,8 +23,29 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
   onReset,
 }) => {
   const [zipping, setZipping] = useState(false);
+  const [purgedIds, setPurgedIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    return () => {
+      for (const art of artifacts) {
+        if (art.previewUrl) {
+          URL.revokeObjectURL(art.previewUrl);
+        }
+      }
+    };
+  }, [artifacts]);
 
   if (artifacts.length === 0) return null;
+
+  const handlePurgeServerJob = async (artifact: ProcessedArtifact) => {
+    if (!artifact.serverJobId) return;
+    const ok = artifact.id.startsWith('ai_')
+      ? await deleteAiJob(artifact.serverJobId)
+      : await deleteWorkerJob(artifact.serverJobId);
+    if (ok) {
+      setPurgedIds((prev) => new Set(prev).add(artifact.serverJobId!));
+    }
+  };
 
   const handleDownloadAllZip = async () => {
     setZipping(true);
@@ -34,19 +58,16 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
   };
 
   return (
-    <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="rounded-xl border border-emerald-500/30 bg-[#111114] overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
-            <CheckCircle2 className="h-5 w-5" />
-          </div>
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-400">
+            <Check className="h-3.5 w-3.5" />
+          </span>
           <div>
-            <h3 className="text-base font-semibold text-white">
-              Ready ({artifacts.length} {artifacts.length === 1 ? 'file' : 'files'})
+            <h3 className="text-xs font-semibold text-zinc-100">
+              Output Ready ({artifacts.length} {artifacts.length === 1 ? 'file' : 'files'})
             </h3>
-            <p className="text-xs text-emerald-300/80">
-              Processed locally in browser memory
-            </p>
           </div>
         </div>
 
@@ -56,68 +77,81 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
               type="button"
               onClick={handleDownloadAllZip}
               disabled={zipping}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-white disabled:opacity-50"
             >
-              <Archive className="h-4 w-4" />
-              {zipping ? 'Creating ZIP...' : 'Download All (.zip)'}
+              <Archive className="h-3.5 w-3.5" />
+              {zipping ? 'Packing ZIP...' : 'Download All (.zip)'}
             </button>
           )}
           {onReset && (
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
+              className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Clear Results
+              <RefreshCw className="h-3 w-3" />
+              Reset
             </button>
           )}
         </div>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="divide-y divide-zinc-800/70">
         {artifacts.map((art) => {
           const ratioText = getCompressionRatioText(art.originalSize, art.size);
           return (
             <div
               key={art.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3"
+              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
             >
               <div className="flex min-w-0 items-center gap-3">
                 {art.previewUrl && art.mimeType.startsWith('image/') && (
                   <img
                     src={art.previewUrl}
                     alt={art.filename}
-                    className="h-12 w-12 shrink-0 rounded-lg object-cover border border-slate-700"
+                    className="h-11 w-11 shrink-0 rounded-md object-cover border border-zinc-800"
                   />
                 )}
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-white">{art.filename}</p>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                    <span>{formatBytes(art.size)}</span>
-                    {art.originalSize && (
-                      <span className="text-slate-500">
-                        from {formatBytes(art.originalSize)}
-                      </span>
-                    )}
+                  <p className="truncate text-sm font-medium text-zinc-100">{art.filename}</p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-zinc-500 tabular-nums">
+                    <span className="text-zinc-300">{formatBytes(art.size)}</span>
+                    {art.originalSize && <span>/ {formatBytes(art.originalSize)}</span>}
                     {ratioText && (
-                      <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-medium text-emerald-300">
+                      <span className="rounded border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
                         {ratioText}
                       </span>
                     )}
-                    {art.meta && <span className="text-slate-400">· {art.meta}</span>}
+                    {art.meta && <span className="font-sans text-zinc-500">· {art.meta}</span>}
                   </div>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => downloadUint8Array(art.data, art.filename, art.mimeType)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500 transition-colors"
-              >
-                <Download className="h-4 w-4" />
-                Download
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {art.serverJobId && (
+                  <button
+                    type="button"
+                    disabled={purgedIds.has(art.serverJobId)}
+                    onClick={() => void handlePurgeServerJob(art)}
+                    title="Immediately delete temporary file from server"
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:border-rose-500/40 hover:text-rose-300 disabled:opacity-40"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {purgedIds.has(art.serverJobId) ? 'Purged' : 'Purge'}
+                  </button>
+                )}
+
+                <CloudExportButtons artifact={art} />
+
+                <button
+                  type="button"
+                  onClick={() => downloadUint8Array(art.data, art.filename, art.mimeType)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 transition-colors"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download
+                </button>
+              </div>
             </div>
           );
         })}

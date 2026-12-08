@@ -6,3 +6,7 @@ dist
 .env.*
 coverage
 *.tsbuildinfo
+services/worker/.venv
+services/ai/.venv
+**/__pycache__
+.pytest_cache

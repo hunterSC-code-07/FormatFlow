@@ -1,5 +1,6 @@
 import { ProcessedArtifact } from '../types/tools';
 import { createBlobUrl, generateId, stripExtension } from '../utils/fileHelpers';
+import { compressRgbaToIndexedPng } from './pngCompressor';
 
 export interface ImageDimensions {
   width: number;
@@ -9,7 +10,7 @@ export interface ImageDimensions {
 export interface CompressImageOptions {
   quality: number; // 0.1 to 1.0
   maxWidthOrHeight?: number;
-  outputFormat?: 'original' | 'image/jpeg' | 'image/webp' | 'image/png';
+  outputFormat?: 'auto' | 'original' | 'image/jpeg' | 'image/webp' | 'image/png';
 }
 
 export interface ResizeImageOptions {
@@ -189,16 +190,91 @@ async function canvasToArtifact(
   };
 }
 
+function inferImageMime(originalMime: string, originalName: string): string {
+  const mime = originalMime.toLowerCase();
+  if (mime === 'image/png' || mime === 'image/webp' || mime === 'image/jpeg') {
+    return mime;
+  }
+  const lowerName = originalName.toLowerCase();
+  if (lowerName.endsWith('.png')) return 'image/png';
+  if (lowerName.endsWith('.webp')) return 'image/webp';
+  return 'image/jpeg';
+}
+
+function hasTransparentPixels(rgba: Uint8ClampedArray): boolean {
+  for (let i = 3; i < rgba.length; i += 4) {
+    if (rgba[i] < 250) return true;
+  }
+  return false;
+}
+
+async function encodeCanvasBytes(
+  canvas: HTMLCanvasElement,
+  mimeType: string,
+  quality: number
+): Promise<Uint8Array> {
+  if (mimeType === 'image/png') {
+    const ctx = canvas.getContext('2d');
+    const candidates: Uint8Array[] = [];
+
+    if (ctx) {
+      try {
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        candidates.push(
+          await compressRgbaToIndexedPng(imgData.data, canvas.width, canvas.height, quality)
+        );
+      } catch {
+        // Fallback to standard canvas.toBlob if CompressionStream isn't available
+      }
+    }
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/png')
+    );
+    if (blob) {
+      candidates.push(new Uint8Array(await blob.arrayBuffer()));
+    }
+
+    if (candidates.length === 0) throw new Error('Failed to encode PNG.');
+    return candidates.reduce((best, cur) => (cur.byteLength < best.byteLength ? cur : best));
+  }
+
+  // For JPEG, composite onto white background first so transparent pixels don't turn black
+  let targetCanvas = canvas;
+  if (mimeType === 'image/jpeg') {
+    const opaqueCanvas = document.createElement('canvas');
+    opaqueCanvas.width = canvas.width;
+    opaqueCanvas.height = canvas.height;
+    const oCtx = opaqueCanvas.getContext('2d');
+    if (oCtx) {
+      oCtx.fillStyle = '#ffffff';
+      oCtx.fillRect(0, 0, opaqueCanvas.width, opaqueCanvas.height);
+      oCtx.drawImage(canvas, 0, 0);
+      targetCanvas = opaqueCanvas;
+    }
+  }
+
+  const blob = await new Promise<Blob | null>((resolve) =>
+    targetCanvas.toBlob((b) => resolve(b), mimeType, quality)
+  );
+  if (!blob) {
+    throw new Error(`Failed to encode image as ${mimeType}.`);
+  }
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
 export async function compressImageBytes(
   data: Uint8Array,
   originalName: string,
   originalMime: string,
   options: CompressImageOptions
 ): Promise<ProcessedArtifact> {
-  const { img, revoke } = await loadImageElement(data, originalMime);
+  const sourceMime = inferImageMime(originalMime, originalName);
+  const { img, revoke } = await loadImageElement(data, sourceMime);
   try {
     let targetW = img.naturalWidth;
     let targetH = img.naturalHeight;
+    let wasResized = false;
 
     if (options.maxWidthOrHeight && options.maxWidthOrHeight > 0) {
       const maxDim = Math.max(targetW, targetH);
@@ -206,6 +282,7 @@ export async function compressImageBytes(
         const scale = options.maxWidthOrHeight / maxDim;
         targetW = Math.max(1, Math.round(targetW * scale));
         targetH = Math.max(1, Math.round(targetH * scale));
+        wasResized = true;
       }
     }
 
@@ -214,30 +291,99 @@ export async function compressImageBytes(
     canvas.height = targetH;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D context unavailable.');
-
-    const targetMime =
-      options.outputFormat && options.outputFormat !== 'original'
-        ? options.outputFormat
-        : originalMime === 'image/png' || originalMime === 'image/webp'
-          ? originalMime
-          : 'image/jpeg';
-
-    if (targetMime === 'image/jpeg') {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, targetW, targetH);
-    }
     ctx.drawImage(img, 0, 0, targetW, targetH);
 
-    const ext = getExtensionForMime(targetMime);
+    const requested = options.outputFormat ?? 'original';
+    let bestMime: string;
+    let bestBytes: Uint8Array;
+
+    if (requested === 'auto') {
+      const rgba = ctx.getImageData(0, 0, targetW, targetH).data;
+      const transparent = hasTransparentPixels(rgba);
+      const formatCandidates = transparent
+        ? ['image/webp', 'image/png']
+        : Array.from(new Set(['image/webp', 'image/jpeg', sourceMime]));
+
+      let chosenMime = formatCandidates[0];
+      let chosenBytes = await encodeCanvasBytes(canvas, chosenMime, options.quality);
+
+      for (let i = 1; i < formatCandidates.length; i++) {
+        const fmt = formatCandidates[i];
+        const candidateBytes = await encodeCanvasBytes(canvas, fmt, options.quality);
+        if (candidateBytes.byteLength < chosenBytes.byteLength) {
+          chosenBytes = candidateBytes;
+          chosenMime = fmt;
+        }
+      }
+
+      if (!wasResized && chosenBytes.byteLength >= data.byteLength) {
+        for (const qStep of [Math.min(options.quality * 0.75, 0.6), 0.45, 0.32]) {
+          if (qStep >= options.quality) continue;
+          for (const fmt of transparent ? ['image/webp', 'image/png'] : ['image/webp', 'image/jpeg']) {
+            const candidate = await encodeCanvasBytes(canvas, fmt, qStep);
+            if (candidate.byteLength < chosenBytes.byteLength) {
+              chosenBytes = candidate;
+              chosenMime = fmt;
+            }
+          }
+          if (chosenBytes.byteLength < data.byteLength) break;
+        }
+      }
+
+      bestMime = chosenMime;
+      bestBytes = chosenBytes;
+    } else {
+      const targetMime = requested === 'original' ? sourceMime : requested;
+      let encoded = await encodeCanvasBytes(canvas, targetMime, options.quality);
+
+      // If keeping same format without resizing didn't shrink, adaptively step down lossy quality
+      if (
+        !wasResized &&
+        targetMime === sourceMime &&
+        encoded.byteLength >= data.byteLength &&
+        (targetMime === 'image/jpeg' || targetMime === 'image/webp')
+      ) {
+        for (const qStep of [Math.min(options.quality - 0.15, 0.62), 0.48, 0.35]) {
+          if (qStep >= options.quality) continue;
+          const retry = await encodeCanvasBytes(canvas, targetMime, qStep);
+          if (retry.byteLength < encoded.byteLength) {
+            encoded = retry;
+          }
+          if (encoded.byteLength < data.byteLength) break;
+        }
+      }
+
+      bestMime = targetMime;
+      bestBytes = encoded;
+    }
+
+    // Never return an inflated file when compressing in-place without resizing
+    if (!wasResized && (requested === 'original' || requested === 'auto') && bestBytes.byteLength >= data.byteLength) {
+      const ext = getExtensionForMime(sourceMime);
+      return {
+        id: generateId('img'),
+        filename: `${stripExtension(originalName)}_compressed.${ext}`,
+        mimeType: sourceMime,
+        data: new Uint8Array(data),
+        size: data.byteLength,
+        originalSize: data.byteLength,
+        previewUrl: createBlobUrl(data, sourceMime),
+        meta: `${targetW} × ${targetH} px · Already optimal (original kept)`,
+      };
+    }
+
+    const ext = getExtensionForMime(bestMime);
     const outName = `${stripExtension(originalName)}_compressed.${ext}`;
-    return canvasToArtifact(
-      canvas,
-      targetMime,
-      options.quality,
-      outName,
-      data.byteLength,
-      `${targetW} × ${targetH} px`
-    );
+    return {
+      id: generateId('img'),
+      filename: outName,
+      mimeType: bestMime,
+      data: bestBytes,
+      size: bestBytes.byteLength,
+      originalSize: data.byteLength,
+      previewUrl: createBlobUrl(bestBytes, bestMime),
+      meta: `${targetW} × ${targetH} px`,
+    };
   } finally {
     revoke();
   }
@@ -249,7 +395,8 @@ export async function resizeImageBytes(
   originalMime: string,
   options: ResizeImageOptions
 ): Promise<ProcessedArtifact> {
-  const { img, revoke } = await loadImageElement(data, originalMime);
+  const sourceMime = inferImageMime(originalMime, originalName);
+  const { img, revoke } = await loadImageElement(data, sourceMime);
   try {
     const { width, height } = calculateTargetDimensions(
       img.naturalWidth,
@@ -262,14 +409,19 @@ export async function resizeImageBytes(
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D context unavailable.');
 
+    const outMime =
+      sourceMime === 'image/png' || sourceMime === 'image/webp'
+        ? sourceMime
+        : 'image/jpeg';
+    if (outMime === 'image/jpeg') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+    }
+
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, width, height);
 
-    const outMime =
-      originalMime === 'image/png' || originalMime === 'image/webp'
-        ? originalMime
-        : 'image/jpeg';
     const ext = getExtensionForMime(outMime);
     const outName = `${stripExtension(originalName)}_${width}x${height}.${ext}`;
     return canvasToArtifact(canvas, outMime, 0.92, outName, data.byteLength);
@@ -284,7 +436,8 @@ export async function cropImageBytes(
   originalMime: string,
   crop: CropRect
 ): Promise<ProcessedArtifact> {
-  const { img, revoke } = await loadImageElement(data, originalMime);
+  const sourceMime = inferImageMime(originalMime, originalName);
+  const { img, revoke } = await loadImageElement(data, sourceMime);
   try {
     const sx = Math.max(0, Math.min(Math.round(crop.x), img.naturalWidth - 1));
     const sy = Math.max(0, Math.min(Math.round(crop.y), img.naturalHeight - 1));
@@ -297,12 +450,17 @@ export async function cropImageBytes(
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D context unavailable.');
 
+    const outMime =
+      sourceMime === 'image/png' || sourceMime === 'image/webp'
+        ? sourceMime
+        : 'image/jpeg';
+    if (outMime === 'image/jpeg') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, sw, sh);
+    }
+
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
 
-    const outMime =
-      originalMime === 'image/png' || originalMime === 'image/webp'
-        ? originalMime
-        : 'image/jpeg';
     const ext = getExtensionForMime(outMime);
     const outName = `${stripExtension(originalName)}_cropped.${ext}`;
     return canvasToArtifact(canvas, outMime, 0.94, outName, data.byteLength);
@@ -317,7 +475,8 @@ export async function rotateImageBytes(
   originalMime: string,
   options: RotateImageOptions
 ): Promise<ProcessedArtifact> {
-  const { img, revoke } = await loadImageElement(data, originalMime);
+  const sourceMime = inferImageMime(originalMime, originalName);
+  const { img, revoke } = await loadImageElement(data, sourceMime);
   try {
     const applyRotation = shouldRotateForOrientation(
       img.naturalWidth,
@@ -335,6 +494,15 @@ export async function rotateImageBytes(
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D context unavailable.');
 
+    const outMime =
+      sourceMime === 'image/png' || sourceMime === 'image/webp'
+        ? sourceMime
+        : 'image/jpeg';
+    if (outMime === 'image/jpeg') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, outW, outH);
+    }
+
     ctx.translate(outW / 2, outH / 2);
     if (angle !== 0) {
       ctx.rotate((angle * Math.PI) / 180);
@@ -342,10 +510,6 @@ export async function rotateImageBytes(
     ctx.scale(options.flipHorizontal ? -1 : 1, options.flipVertical ? -1 : 1);
     ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
 
-    const outMime =
-      originalMime === 'image/png' || originalMime === 'image/webp'
-        ? originalMime
-        : 'image/jpeg';
     const ext = getExtensionForMime(outMime);
     const suffix = applyRotation ? `rotated_${angle}` : 'unchanged';
     const outName = `${stripExtension(originalName)}_${suffix}.${ext}`;
@@ -374,13 +538,23 @@ export async function watermarkImageBytes(
     throw new Error('Watermark text cannot be empty.');
   }
 
-  const { img, revoke } = await loadImageElement(data, originalMime);
+  const sourceMime = inferImageMime(originalMime, originalName);
+  const { img, revoke } = await loadImageElement(data, sourceMime);
   try {
     const canvas = document.createElement('canvas');
     canvas.width = img.naturalWidth;
     canvas.height = img.naturalHeight;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D context unavailable.');
+
+    const outMime =
+      sourceMime === 'image/png' || sourceMime === 'image/webp'
+        ? sourceMime
+        : 'image/jpeg';
+    if (outMime === 'image/jpeg') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
 
     ctx.drawImage(img, 0, 0);
 
@@ -408,10 +582,6 @@ export async function watermarkImageBytes(
     ctx.fillText(text, x, y);
     ctx.restore();
 
-    const outMime =
-      originalMime === 'image/png' || originalMime === 'image/webp'
-        ? originalMime
-        : 'image/jpeg';
     const ext = getExtensionForMime(outMime);
     const outName = `${stripExtension(originalName)}_watermarked.${ext}`;
     return canvasToArtifact(canvas, outMime, 0.93, outName, data.byteLength);
@@ -426,7 +596,8 @@ export async function convertImageBytes(
   originalMime: string,
   options: ConvertImageOptions
 ): Promise<ProcessedArtifact> {
-  const { img, revoke } = await loadImageElement(data, originalMime);
+  const sourceMime = inferImageMime(originalMime, originalName);
+  const { img, revoke } = await loadImageElement(data, sourceMime);
   try {
     const canvas = document.createElement('canvas');
     canvas.width = img.naturalWidth || 800;
@@ -465,13 +636,23 @@ export async function blurImageRegionsBytes(
     throw new Error('Draw at least one region on the image to blur.');
   }
 
-  const { img, revoke } = await loadImageElement(data, originalMime);
+  const sourceMime = inferImageMime(originalMime, originalName);
+  const { img, revoke } = await loadImageElement(data, sourceMime);
   try {
     const canvas = document.createElement('canvas');
     canvas.width = img.naturalWidth;
     canvas.height = img.naturalHeight;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D context unavailable.');
+
+    const outMime =
+      sourceMime === 'image/png' || sourceMime === 'image/webp'
+        ? sourceMime
+        : 'image/jpeg';
+    if (outMime === 'image/jpeg') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
 
     ctx.drawImage(img, 0, 0);
 
@@ -494,10 +675,6 @@ export async function blurImageRegionsBytes(
       ctx.drawImage(blurredCanvas, rx, ry, rw, rh, rx, ry, rw, rh);
     }
 
-    const outMime =
-      originalMime === 'image/png' || originalMime === 'image/webp'
-        ? originalMime
-        : 'image/jpeg';
     const ext = getExtensionForMime(outMime);
     const outName = `${stripExtension(originalName)}_blurred.${ext}`;
     return canvasToArtifact(

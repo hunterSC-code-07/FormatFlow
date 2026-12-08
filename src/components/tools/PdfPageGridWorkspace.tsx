@@ -166,14 +166,14 @@ export const PdfPageGridWorkspace: React.FC<PdfPageGridWorkspaceProps> = ({ tool
       />
 
       {loadingThumbs && (
-        <div className="flex items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-slate-300">
+        <div className="flex items-center justify-center gap-3 rounded-xl border border-zinc-800 bg-[#111114] p-8 text-zinc-300">
           <Loader2 className="h-5 w-5 animate-spin text-indigo-400" />
           <span>Rendering PDF page thumbnails locally...</span>
         </div>
       )}
 
       {pages.length > 0 && !loadingThumbs && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
+        <div className="rounded-xl border border-zinc-800 bg-[#111114] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-white">
@@ -181,7 +181,7 @@ export const PdfPageGridWorkspace: React.FC<PdfPageGridWorkspaceProps> = ({ tool
                 {isRemove && `Select Pages to Remove (${selectedIds.size} selected)`}
                 {isExtract && `Select Pages to Extract (${selectedIds.size} selected)`}
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-zinc-400 mt-0.5">
                 {isOrganize
                   ? 'Use the controls on each thumbnail card to reorder, rotate, or delete pages.'
                   : 'Click page thumbnails below to toggle selection.'}
@@ -194,14 +194,14 @@ export const PdfPageGridWorkspace: React.FC<PdfPageGridWorkspaceProps> = ({ tool
                   <button
                     type="button"
                     onClick={() => setSelectedIds(new Set(pages.map((p) => p.id)))}
-                    className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+                    className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-200 hover:bg-slate-700"
                   >
                     Select All
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedIds(new Set())}
-                    className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+                    className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-200 hover:bg-slate-700"
                   >
                     Clear Selection
                   </button>
@@ -212,7 +212,7 @@ export const PdfPageGridWorkspace: React.FC<PdfPageGridWorkspaceProps> = ({ tool
                 <select
                   value={extractMode}
                   onChange={(e) => setExtractMode(e.target.value as 'single' | 'zip')}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
+                  className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white"
                 >
                   <option value="single">Save as Single PDF</option>
                   <option value="zip">Save as ZIP of Individual PDFs</option>
@@ -238,12 +238,12 @@ export const PdfPageGridWorkspace: React.FC<PdfPageGridWorkspaceProps> = ({ tool
             {pages.map((page, idx) => {
               const selected = selectedIds.has(page.id);
               const borderClass = isOrganize
-                ? 'border-slate-700 bg-slate-950'
+                ? 'border-zinc-800 bg-zinc-950'
                 : selected
                   ? isRemove
                     ? 'border-rose-500 bg-rose-950/30 ring-2 ring-rose-500/40'
                     : 'border-indigo-500 bg-indigo-950/30 ring-2 ring-indigo-500/40'
-                  : 'border-slate-800 bg-slate-950 hover:border-slate-600';
+                  : 'border-zinc-800 bg-zinc-950 hover:border-slate-600';
 
               return (
                 <div
@@ -265,7 +265,7 @@ export const PdfPageGridWorkspace: React.FC<PdfPageGridWorkspaceProps> = ({ tool
                     </div>
                   )}
 
-                  <div className="flex h-40 w-full items-center justify-center overflow-hidden rounded-lg bg-slate-900/80 p-1">
+                  <div className="flex h-40 w-full items-center justify-center overflow-hidden rounded-lg bg-[#111114]/80 p-1">
                     <img
                       src={page.dataUrl}
                       alt={`Page ${page.sourcePageIndex + 1}`}
@@ -274,19 +274,19 @@ export const PdfPageGridWorkspace: React.FC<PdfPageGridWorkspaceProps> = ({ tool
                     />
                   </div>
 
-                  <div className="mt-2 flex w-full items-center justify-between text-xs text-slate-400">
-                    <span className="font-medium text-slate-200">Page {page.sourcePageIndex + 1}</span>
+                  <div className="mt-2 flex w-full items-center justify-between text-xs text-zinc-400">
+                    <span className="font-medium text-zinc-200">Page {page.sourcePageIndex + 1}</span>
                     {isOrganize && <span className="text-[11px]">#{idx + 1}</span>}
                   </div>
 
                   {isOrganize && (
-                    <div className="mt-2 flex w-full items-center justify-between gap-1 border-t border-slate-800 pt-2">
+                    <div className="mt-2 flex w-full items-center justify-between gap-1 border-t border-zinc-800 pt-2">
                       <button
                         type="button"
                         disabled={idx === 0}
                         onClick={() => moveThumb(idx, -1)}
                         title="Move Left"
-                        className="rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                        className="rounded-md p-1 text-zinc-400 hover:bg-zinc-900 hover:text-white disabled:opacity-30"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" />
                       </button>
@@ -294,7 +294,7 @@ export const PdfPageGridWorkspace: React.FC<PdfPageGridWorkspaceProps> = ({ tool
                         type="button"
                         onClick={() => rotateThumb(page.id)}
                         title="Rotate 90°"
-                        className="rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-indigo-300"
+                        className="rounded-md p-1 text-zinc-400 hover:bg-zinc-900 hover:text-indigo-300"
                       >
                         <RotateCw className="h-3.5 w-3.5" />
                       </button>
@@ -303,7 +303,7 @@ export const PdfPageGridWorkspace: React.FC<PdfPageGridWorkspaceProps> = ({ tool
                         disabled={pages.length <= 1}
                         onClick={() => deleteThumb(page.id)}
                         title="Remove Page"
-                        className="rounded-md p-1 text-slate-400 hover:bg-rose-500/20 hover:text-rose-300 disabled:opacity-30"
+                        className="rounded-md p-1 text-zinc-400 hover:bg-rose-500/20 hover:text-rose-300 disabled:opacity-30"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -312,7 +312,7 @@ export const PdfPageGridWorkspace: React.FC<PdfPageGridWorkspaceProps> = ({ tool
                         disabled={idx === pages.length - 1}
                         onClick={() => moveThumb(idx, 1)}
                         title="Move Right"
-                        className="rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                        className="rounded-md p-1 text-zinc-400 hover:bg-zinc-900 hover:text-white disabled:opacity-30"
                       >
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
@@ -333,7 +333,7 @@ export const PdfPageGridWorkspace: React.FC<PdfPageGridWorkspaceProps> = ({ tool
             type="button"
             disabled={processing}
             onClick={handleApply}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3 text-sm font-semibold text-white hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-white disabled:opacity-40"
           >
             {processing ? (
               <>

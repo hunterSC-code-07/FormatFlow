@@ -32,14 +32,14 @@ export const FileQueueList: React.FC<FileQueueListProps> = ({
   if (items.length === 0) return null;
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-white">
-            Input Queue ({items.length} {items.length === 1 ? 'file' : 'files'})
+    <div className="rounded-xl border border-zinc-800 bg-[#111114] overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 px-4 py-2.5">
+        <div className="flex items-center gap-2.5 text-xs">
+          <span className="font-medium text-zinc-200">
+            Queue ({items.length})
           </span>
-          <span className="text-xs text-slate-400">
-            Total {formatBytes(items.reduce((acc, f) => acc + f.size, 0))}
+          <span className="font-mono text-[11px] text-zinc-500 tabular-nums">
+            {formatBytes(items.reduce((acc, f) => acc + f.size, 0))}
           </span>
         </div>
 
@@ -50,7 +50,7 @@ export const FileQueueList: React.FC<FileQueueListProps> = ({
                 type="button"
                 onClick={() => onSort('asc')}
                 title="Sort A–Z"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-700 hover:text-white"
+                className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] font-medium text-zinc-300 hover:border-zinc-700 hover:text-white"
               >
                 <ArrowDownAZ className="h-3.5 w-3.5" />
                 A–Z
@@ -59,7 +59,7 @@ export const FileQueueList: React.FC<FileQueueListProps> = ({
                 type="button"
                 onClick={() => onSort('desc')}
                 title="Sort Z–A"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-700 hover:text-white"
+                className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] font-medium text-zinc-300 hover:border-zinc-700 hover:text-white"
               >
                 <ArrowUpZA className="h-3.5 w-3.5" />
                 Z–A
@@ -69,52 +69,52 @@ export const FileQueueList: React.FC<FileQueueListProps> = ({
           <button
             type="button"
             onClick={onClearAll}
-            className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+            className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] font-medium text-zinc-400 hover:border-rose-500/40 hover:text-rose-300"
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-3 w-3" />
             Clear
           </button>
         </div>
       </div>
 
-      <ul className="space-y-2 max-h-80 overflow-y-auto pr-1">
+      <ul className="divide-y divide-zinc-800/70 max-h-72 overflow-y-auto">
         {items.map((item, idx) => {
           const isPdf = item.type === 'application/pdf' || item.name.toLowerCase().endsWith('.pdf');
           return (
             <li
               key={item.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2"
+              className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-zinc-900/40"
             >
               <div className="flex min-w-0 items-center gap-3">
                 {item.previewUrl ? (
                   <img
                     src={item.previewUrl}
                     alt={item.name}
-                    className="h-10 w-10 shrink-0 rounded-lg object-cover border border-slate-700"
+                    className="h-9 w-9 shrink-0 rounded-md object-cover border border-zinc-800"
                   />
                 ) : (
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-300">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-zinc-400">
                     {isPdf ? (
-                      <FileText className="h-5 w-5 text-rose-400" />
+                      <FileText className="h-4 w-4 text-rose-400" />
                     ) : (
-                      <ImageIcon className="h-5 w-5 text-indigo-400" />
+                      <ImageIcon className="h-4 w-4 text-blue-400" />
                     )}
                   </div>
                 )}
 
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-slate-100">{item.name}</p>
-                  <p className="text-xs text-slate-400">
+                  <p className="truncate text-xs font-medium text-zinc-100">{item.name}</p>
+                  <p className="font-mono text-[11px] text-zinc-500 tabular-nums">
                     {formatBytes(item.size)}
-                    {item.pageCount !== undefined && ` · ${item.pageCount} pages`}
+                    {item.pageCount !== undefined && ` · ${item.pageCount}p`}
                     {item.width !== undefined &&
                       item.height !== undefined &&
-                      ` · ${item.width} × ${item.height} px`}
+                      ` · ${item.width}×${item.height}`}
                   </p>
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 items-center gap-0.5">
                 {allowReorder && onMove && items.length > 1 && (
                   <>
                     <button
@@ -122,18 +122,18 @@ export const FileQueueList: React.FC<FileQueueListProps> = ({
                       disabled={idx === 0}
                       onClick={() => onMove(idx, idx - 1)}
                       title="Move up"
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30 disabled:pointer-events-none"
+                      className="rounded p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-25 disabled:pointer-events-none"
                     >
-                      <ChevronUp className="h-4 w-4" />
+                      <ChevronUp className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
                       disabled={idx === items.length - 1}
                       onClick={() => onMove(idx, idx + 1)}
                       title="Move down"
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30 disabled:pointer-events-none"
+                      className="rounded p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-25 disabled:pointer-events-none"
                     >
-                      <ChevronDown className="h-4 w-4" />
+                      <ChevronDown className="h-3.5 w-3.5" />
                     </button>
                   </>
                 )}
@@ -141,9 +141,9 @@ export const FileQueueList: React.FC<FileQueueListProps> = ({
                   type="button"
                   onClick={() => onRemove(item.id)}
                   title="Remove file"
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
+                  className="rounded p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               </div>
             </li>

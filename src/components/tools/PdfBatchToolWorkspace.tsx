@@ -191,21 +191,21 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
       />
 
       {/* Tool-specific controls */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
+      <div className="rounded-xl border border-zinc-800 bg-[#111114] p-5 space-y-4">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
           {tool.name} Options
         </h3>
 
         {tool.id === 'merge-pdf' && (
           <div className="max-w-md">
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
               Output PDF Filename
             </label>
             <input
               type="text"
               value={mergeOutputName}
               onChange={(e) => setMergeOutputName(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
             />
           </div>
         )}
@@ -219,8 +219,8 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
                 onClick={() => setRotateDegrees(deg)}
                 className={`rounded-xl px-4 py-2 text-sm font-medium border transition-colors ${
                   rotateDegrees === deg
-                    ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200'
-                    : 'border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800'
+                    ? 'border-blue-500 bg-blue-500/15 text-blue-200'
+                    : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:bg-zinc-900'
                 }`}
               >
                 Rotate {deg}° Clockwise
@@ -232,11 +232,11 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
         {tool.id === 'add-page-numbers' && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Position</label>
+              <label className="block text-xs font-medium text-zinc-300 mb-1">Position</label>
               <select
                 value={numPosition}
                 onChange={(e) => setNumPosition(e.target.value as PageNumberOptions['position'])}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
               >
                 <option value="bottom-center">Bottom Center</option>
                 <option value="bottom-right">Bottom Right</option>
@@ -247,45 +247,45 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Format</label>
+              <label className="block text-xs font-medium text-zinc-300 mb-1">Format</label>
               <select
                 value={numFormat}
                 onChange={(e) => setNumFormat(e.target.value as PageNumberOptions['format'])}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
               >
                 <option value="page-of-total">Page 1 of N</option>
                 <option value="number">1, 2, 3...</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Start Number</label>
+              <label className="block text-xs font-medium text-zinc-300 mb-1">Start Number</label>
               <input
                 type="number"
                 min={1}
                 value={numStart}
                 onChange={(e) => setNumStart(Math.max(1, Number(e.target.value) || 1))}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
             </div>
             <div className="flex gap-2">
               <div className="flex-1">
-                <label className="block text-xs font-medium text-slate-300 mb-1">Font Size</label>
+                <label className="block text-xs font-medium text-zinc-300 mb-1">Font Size</label>
                 <input
                   type="number"
                   min={8}
                   max={36}
                   value={numFontSize}
                   onChange={(e) => setNumFontSize(Number(e.target.value) || 11)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Color</label>
+                <label className="block text-xs font-medium text-zinc-300 mb-1">Color</label>
                 <input
                   type="color"
                   value={numColor}
                   onChange={(e) => setNumColor(e.target.value)}
-                  className="h-9 w-12 cursor-pointer rounded-lg border border-slate-700 bg-slate-950 p-0.5"
+                  className="h-9 w-12 cursor-pointer rounded-lg border border-zinc-800 bg-zinc-950 p-0.5"
                 />
               </div>
             </div>
@@ -295,27 +295,27 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
         {tool.id === 'watermark-pdf' && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Watermark Text</label>
+              <label className="block text-xs font-medium text-zinc-300 mb-1">Watermark Text</label>
               <input
                 type="text"
                 value={wmText}
                 onChange={(e) => setWmText(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Placement</label>
+              <label className="block text-xs font-medium text-zinc-300 mb-1">Placement</label>
               <select
                 value={wmPosition}
                 onChange={(e) => setWmPosition(e.target.value as PdfWatermarkOptions['position'])}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
               >
                 <option value="center">Centered</option>
                 <option value="tiled">Tiled Grid</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 Opacity ({Math.round(wmOpacity * 100)}%)
               </label>
               <input
@@ -325,22 +325,22 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
                 step={0.05}
                 value={wmOpacity}
                 onChange={(e) => setWmOpacity(Number(e.target.value))}
-                className="w-full accent-indigo-500"
+                className="w-full accent-blue-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Font Size</label>
+              <label className="block text-xs font-medium text-zinc-300 mb-1">Font Size</label>
               <input
                 type="number"
                 min={14}
                 max={120}
                 value={wmFontSize}
                 onChange={(e) => setWmFontSize(Number(e.target.value) || 40)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 Rotation ({wmAngle}°)
               </label>
               <input
@@ -350,16 +350,16 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
                 step={5}
                 value={wmAngle}
                 onChange={(e) => setWmAngle(Number(e.target.value))}
-                className="w-full accent-indigo-500"
+                className="w-full accent-blue-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Color</label>
+              <label className="block text-xs font-medium text-zinc-300 mb-1">Color</label>
               <input
                 type="color"
                 value={wmColor}
                 onChange={(e) => setWmColor(e.target.value)}
-                className="h-9 w-16 cursor-pointer rounded-lg border border-slate-700 bg-slate-950 p-0.5"
+                className="h-9 w-16 cursor-pointer rounded-lg border border-zinc-800 bg-zinc-950 p-0.5"
               />
             </div>
           </div>
@@ -368,11 +368,11 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
         {tool.id === 'jpg-to-pdf' && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Page Size</label>
+              <label className="block text-xs font-medium text-zinc-300 mb-1">Page Size</label>
               <select
                 value={pageSize}
                 onChange={(e) => setPageSize(e.target.value as 'fit' | 'a4' | 'letter')}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
               >
                 <option value="a4">A4</option>
                 <option value="letter">US Letter</option>
@@ -380,14 +380,14 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Orientation</label>
+              <label className="block text-xs font-medium text-zinc-300 mb-1">Orientation</label>
               <select
                 value={orientation}
                 disabled={pageSize === 'fit'}
                 onChange={(e) =>
                   setOrientation(e.target.value as 'portrait' | 'landscape' | 'auto')
                 }
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white disabled:opacity-40"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white disabled:opacity-40"
               >
                 <option value="auto">Auto (Match Image)</option>
                 <option value="portrait">Portrait</option>
@@ -395,11 +395,11 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Margin (pt)</label>
+              <label className="block text-xs font-medium text-zinc-300 mb-1">Margin (pt)</label>
               <select
                 value={margin}
                 onChange={(e) => setMargin(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
               >
                 <option value={0}>No Margin (0 pt)</option>
                 <option value={24}>Small (24 pt)</option>
@@ -407,12 +407,12 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Output Filename</label>
+              <label className="block text-xs font-medium text-zinc-300 mb-1">Output Filename</label>
               <input
                 type="text"
                 value={imgPdfName}
                 onChange={(e) => setImgPdfName(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
             </div>
           </div>
@@ -421,24 +421,24 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
         {tool.id === 'pdf-to-jpg' && (
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Output Format</label>
+              <label className="block text-xs font-medium text-zinc-300 mb-1">Output Format</label>
               <select
                 value={imgFormat}
                 onChange={(e) => setImgFormat(e.target.value as 'image/jpeg' | 'image/png')}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
               >
                 <option value="image/jpeg">JPG (Smaller Size)</option>
                 <option value="image/png">PNG (Lossless)</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 Render Resolution ({renderScale}x)
               </label>
               <select
                 value={renderScale}
                 onChange={(e) => setRenderScale(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
               >
                 <option value={1}>Standard (1x / 72 DPI)</option>
                 <option value={2}>High (2x / 144 DPI)</option>
@@ -446,7 +446,7 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 JPG Quality ({Math.round(imgQuality * 100)}%)
               </label>
               <input
@@ -457,7 +457,7 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
                 disabled={imgFormat === 'image/png'}
                 value={imgQuality}
                 onChange={(e) => setImgQuality(Number(e.target.value))}
-                className="w-full accent-indigo-500 disabled:opacity-40"
+                className="w-full accent-blue-500 disabled:opacity-40"
               />
             </div>
           </div>
@@ -474,7 +474,7 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
             type="button"
             disabled={processing || items.length === 0}
             onClick={handleRun}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/20 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40 disabled:pointer-events-none transition-all"
+            className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-white disabled:opacity-40 disabled:pointer-events-none transition-all"
           >
             {processing ? (
               <>

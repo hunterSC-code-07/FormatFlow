@@ -162,9 +162,10 @@ export async function mergePdfs(
   }
 
   const bytes = await merged.save();
+  const safeName = outputName.trim() || 'formatflow_merged.pdf';
   return {
     id: generateId('pdf'),
-    filename: outputName.endsWith('.pdf') ? outputName : `${outputName}.pdf`,
+    filename: safeName.endsWith('.pdf') ? safeName : `${safeName}.pdf`,
     mimeType: 'application/pdf',
     data: bytes,
     size: bytes.byteLength,
@@ -469,9 +470,17 @@ export async function addPdfWatermark(
         }
       }
     } else {
+      const rad = (options.angle * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const cx = width / 2;
+      const cy = height / 2;
+      const anchorX = cx - (textWidth / 2) * cos + (options.fontSize * 0.35) * sin;
+      const anchorY = cy - (textWidth / 2) * sin - (options.fontSize * 0.35) * cos;
+
       page.drawText(text, {
-        x: Math.max(20, (width - textWidth * 0.7) / 2),
-        y: height / 2 - options.fontSize / 2,
+        x: anchorX,
+        y: anchorY,
         size: options.fontSize,
         font,
         color: rgb(r, g, b),
@@ -495,6 +504,14 @@ export async function addPdfWatermark(
   };
 }
 
+function isPngBytes(d: Uint8Array): boolean {
+  return d.length >= 8 && d[0] === 0x89 && d[1] === 0x50 && d[2] === 0x4e && d[3] === 0x47;
+}
+
+function isJpegBytes(d: Uint8Array): boolean {
+  return d.length >= 3 && d[0] === 0xff && d[1] === 0xd8 && d[2] === 0xff;
+}
+
 export async function imagesToPdf(
   images: Array<{ name: string; mimeType: string; data: Uint8Array }>,
   options: ImagesToPdfOptions
@@ -509,13 +526,21 @@ export async function imagesToPdf(
   for (const imgInput of images) {
     totalOriginalSize += imgInput.data.byteLength;
     let embedded;
-    if (imgInput.mimeType === 'image/png') {
-      embedded = await doc.embedPng(imgInput.data);
-    } else if (imgInput.mimeType === 'image/jpeg' || imgInput.mimeType === 'image/jpg') {
-      embedded = await doc.embedJpg(imgInput.data);
-    } else {
-      // Convert WEBP / other browser-decodable formats to PNG bytes first via canvas
-      const pngBytes = await transcodeBytesToPng(imgInput.data, imgInput.mimeType);
+    try {
+      if (isPngBytes(imgInput.data) || imgInput.mimeType === 'image/png') {
+        embedded = await doc.embedPng(imgInput.data);
+      } else if (
+        isJpegBytes(imgInput.data) ||
+        imgInput.mimeType === 'image/jpeg' ||
+        imgInput.mimeType === 'image/jpg'
+      ) {
+        embedded = await doc.embedJpg(imgInput.data);
+      } else {
+        const pngBytes = await transcodeBytesToPng(imgInput.data, imgInput.mimeType);
+        embedded = await doc.embedPng(pngBytes);
+      }
+    } catch {
+      const pngBytes = await transcodeBytesToPng(imgInput.data, imgInput.mimeType || 'image/png');
       embedded = await doc.embedPng(pngBytes);
     }
 

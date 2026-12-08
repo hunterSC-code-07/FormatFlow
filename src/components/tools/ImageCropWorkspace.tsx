@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Crop, Loader2 } from 'lucide-react';
 import { cropImageBytes, CropRect } from '../../engines/imageEngine';
 import { useFileQueue } from '../../hooks/useFileQueue';
@@ -26,11 +26,16 @@ export const ImageCropWorkspace: React.FC<ImageCropWorkspaceProps> = ({ tool }) 
   const { items, addFiles, clearAll } = useFileQueue(false);
   const active = items[0];
 
+  const stageRef = useRef<HTMLDivElement>(null);
   const [crop, setCrop] = useState<CropRect>({ x: 0, y: 0, width: 100, height: 100 });
+  const [dragOrigin, setDragOrigin] = useState<{ x: number; y: number } | null>(null);
   const [selectedAspect, setSelectedAspect] = useState<number | null>(null);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<ProcessedArtifact[]>([]);
+
+  const imgW = active?.width ?? 1;
+  const imgH = active?.height ?? 1;
 
   useEffect(() => {
     if (active?.width && active?.height) {
@@ -45,24 +50,41 @@ export const ImageCropWorkspace: React.FC<ImageCropWorkspaceProps> = ({ tool }) 
     }
   }, [active?.id, active?.width, active?.height]);
 
+  const toPixelCoords = (clientX: number, clientY: number) => {
+    const el = stageRef.current;
+    if (!el) return { x: 0, y: 0 };
+    const rect = el.getBoundingClientRect();
+    const rx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const ry = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    return { x: Math.round(rx * imgW), y: Math.round(ry * imgH) };
+  };
+
+  const clampCrop = (next: CropRect): CropRect => {
+    const x = Math.max(0, Math.min(next.x, imgW - 1));
+    const y = Math.max(0, Math.min(next.y, imgH - 1));
+    const width = Math.max(1, Math.min(next.width, imgW - x));
+    const height = Math.max(1, Math.min(next.height, imgH - y));
+    return { x, y, width, height };
+  };
+
   const applyAspectPreset = (ratio: number | null) => {
     setSelectedAspect(ratio);
     if (!active?.width || !active?.height || ratio === null) return;
 
-    const imgW = active.width;
-    const imgH = active.height;
     let w = Math.round(imgW * 0.8);
     let h = Math.round(w / ratio);
     if (h > imgH * 0.85) {
       h = Math.round(imgH * 0.85);
       w = Math.round(h * ratio);
     }
-    setCrop({
-      x: Math.round((imgW - w) / 2),
-      y: Math.round((imgH - h) / 2),
-      width: Math.max(1, w),
-      height: Math.max(1, h),
-    });
+    setCrop(
+      clampCrop({
+        x: Math.round((imgW - w) / 2),
+        y: Math.round((imgH - h) / 2),
+        width: w,
+        height: h,
+      })
+    );
   };
 
   const handleCrop = async () => {
@@ -72,7 +94,12 @@ export const ImageCropWorkspace: React.FC<ImageCropWorkspaceProps> = ({ tool }) 
     setResults([]);
     try {
       const data = await readFileAsUint8Array(active.file);
-      const out = await cropImageBytes(data, active.name, active.type || 'image/jpeg', crop);
+      const out = await cropImageBytes(
+        data,
+        active.name,
+        active.type || 'image/jpeg',
+        clampCrop(crop)
+      );
       setResults([out]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to crop image.');
@@ -80,9 +107,6 @@ export const ImageCropWorkspace: React.FC<ImageCropWorkspaceProps> = ({ tool }) 
       setProcessing(false);
     }
   };
-
-  const imgW = active?.width ?? 1;
-  const imgH = active?.height ?? 1;
 
   return (
     <div className="space-y-6">
@@ -99,12 +123,12 @@ export const ImageCropWorkspace: React.FC<ImageCropWorkspaceProps> = ({ tool }) 
       />
 
       {active && active.previewUrl && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-5">
+        <div className="rounded-xl border border-zinc-800 bg-[#111114] p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-white">{active.name}</h3>
-              <p className="text-xs text-slate-400">
-                Original: {imgW} × {imgH} px
+              <p className="text-xs text-zinc-400">
+                Original: {imgW} × {imgH} px · Click and drag on the image to select crop area
               </p>
             </div>
             <button
@@ -127,8 +151,8 @@ export const ImageCropWorkspace: React.FC<ImageCropWorkspaceProps> = ({ tool }) 
                 onClick={() => applyAspectPreset(p.ratio)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium border ${
                   selectedAspect === p.ratio
-                    ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200'
-                    : 'border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800'
+                    ? 'border-blue-500 bg-blue-500/15 text-blue-200'
+                    : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:bg-zinc-900'
                 }`}
               >
                 {p.label}
@@ -136,12 +160,38 @@ export const ImageCropWorkspace: React.FC<ImageCropWorkspaceProps> = ({ tool }) 
             ))}
           </div>
 
-          <div className="flex justify-center rounded-xl bg-slate-950 p-4 border border-slate-800">
-            <div className="relative inline-block max-w-full overflow-hidden">
+          <div className="flex justify-center rounded-xl bg-zinc-950 p-4 border border-zinc-800">
+            <div
+              ref={stageRef}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                const pt = toPixelCoords(e.clientX, e.clientY);
+                setDragOrigin(pt);
+              }}
+              onPointerMove={(e) => {
+                if (!dragOrigin) return;
+                const pt = toPixelCoords(e.clientX, e.clientY);
+                let x = Math.min(dragOrigin.x, pt.x);
+                let y = Math.min(dragOrigin.y, pt.y);
+                let w = Math.max(8, Math.abs(pt.x - dragOrigin.x));
+                let h = Math.max(8, Math.abs(pt.y - dragOrigin.y));
+                if (selectedAspect) {
+                  h = Math.max(8, Math.round(w / selectedAspect));
+                  if (y + h > imgH) {
+                    h = imgH - y;
+                    w = Math.round(h * selectedAspect);
+                  }
+                }
+                setCrop(clampCrop({ x, y, width: w, height: h }));
+              }}
+              onPointerUp={() => setDragOrigin(null)}
+              className="relative inline-block max-w-full overflow-hidden cursor-crosshair touch-none select-none"
+            >
               <img
                 src={active.previewUrl}
                 alt={active.name}
-                className="max-h-96 max-w-full block select-none"
+                draggable={false}
+                className="max-h-96 max-w-full block"
               />
               <div
                 style={{
@@ -150,58 +200,62 @@ export const ImageCropWorkspace: React.FC<ImageCropWorkspaceProps> = ({ tool }) 
                   width: `${(crop.width / imgW) * 100}%`,
                   height: `${(crop.height / imgH) * 100}%`,
                 }}
-                className="pointer-events-none absolute border-2 border-indigo-400 bg-indigo-500/15 shadow-[0_0_0_9999px_rgba(2,6,23,0.6)]"
+                className="pointer-events-none absolute border-2 border-blue-400 bg-blue-500/10 shadow-[0_0_0_9999px_rgba(9,9,11,0.65)]"
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-4">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">X (px)</label>
+              <label className="block text-xs text-zinc-400 mb-1">X (px)</label>
               <input
                 type="number"
                 min={0}
                 max={Math.max(0, imgW - 1)}
                 value={crop.x}
-                onChange={(e) => setCrop({ ...crop, x: Math.max(0, Number(e.target.value) || 0) })}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-white"
+                onChange={(e) =>
+                  setCrop(clampCrop({ ...crop, x: Number(e.target.value) || 0 }))
+                }
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm text-white"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Y (px)</label>
+              <label className="block text-xs text-zinc-400 mb-1">Y (px)</label>
               <input
                 type="number"
                 min={0}
                 max={Math.max(0, imgH - 1)}
                 value={crop.y}
-                onChange={(e) => setCrop({ ...crop, y: Math.max(0, Number(e.target.value) || 0) })}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-white"
+                onChange={(e) =>
+                  setCrop(clampCrop({ ...crop, y: Number(e.target.value) || 0 }))
+                }
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm text-white"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Width (px)</label>
+              <label className="block text-xs text-zinc-400 mb-1">Width (px)</label>
               <input
                 type="number"
                 min={1}
                 max={imgW}
                 value={crop.width}
                 onChange={(e) =>
-                  setCrop({ ...crop, width: Math.max(1, Number(e.target.value) || 1) })
+                  setCrop(clampCrop({ ...crop, width: Number(e.target.value) || 1 }))
                 }
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm text-white"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Height (px)</label>
+              <label className="block text-xs text-zinc-400 mb-1">Height (px)</label>
               <input
                 type="number"
                 min={1}
                 max={imgH}
                 value={crop.height}
                 onChange={(e) =>
-                  setCrop({ ...crop, height: Math.max(1, Number(e.target.value) || 1) })
+                  setCrop(clampCrop({ ...crop, height: Number(e.target.value) || 1 }))
                 }
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm text-white"
               />
             </div>
           </div>
@@ -216,7 +270,7 @@ export const ImageCropWorkspace: React.FC<ImageCropWorkspaceProps> = ({ tool }) 
             type="button"
             disabled={processing}
             onClick={handleCrop}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3 text-sm font-semibold text-white hover:from-indigo-500 hover:to-violet-500"
+            className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-white"
           >
             {processing ? (
               <>

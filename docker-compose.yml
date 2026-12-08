@@ -1,0 +1,40 @@
+services:
+  worker:
+    build:
+      context: ./services/worker
+      dockerfile: Dockerfile
+    container_name: formatflow-worker
+    ports:
+      - "8000:8000"
+    environment:
+      - FORMATFLOW_TEMP_DIR=/tmp/formatflow_jobs
+      - FORMATFLOW_TTL_SECONDS=5400
+      - FORMATFLOW_MAX_UPLOAD_MB=100
+      - FORMATFLOW_CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+    volumes:
+      - worker_temp:/tmp/formatflow_jobs
+    restart: unless-stopped
+
+  ai:
+    build:
+      context: ./services/ai
+      dockerfile: Dockerfile
+    container_name: formatflow-ai
+    ports:
+      - "8001:8001"
+    environment:
+      - FORMATFLOW_AI_TEMP_DIR=/tmp/formatflow_ai_jobs
+      - FORMATFLOW_AI_TTL_SECONDS=5400
+      - FORMATFLOW_AI_MAX_UPLOAD_MB=100
+      - FORMATFLOW_AI_CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+      # Optional LLM credentials for Advanced AI Summarizer & Translate PDF:
+      - FORMATFLOW_AI_LLM_API_KEY=${FORMATFLOW_AI_LLM_API_KEY:-}
+      - FORMATFLOW_AI_LLM_BASE_URL=${FORMATFLOW_AI_LLM_BASE_URL:-https://api.openai.com/v1}
+      - FORMATFLOW_AI_LLM_MODEL=${FORMATFLOW_AI_LLM_MODEL:-gpt-4o-mini}
+    volumes:
+      - ai_temp:/tmp/formatflow_ai_jobs
+    restart: unless-stopped
+
+volumes:
+  worker_temp:
+  ai_temp:

@@ -1,11 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { UploadCloud, ShieldCheck } from 'lucide-react';
+import { Upload } from 'lucide-react';
+import { CloudImportBar } from './CloudImportExport';
 
 interface DropZoneProps {
   accept: string;
   multiple: boolean;
   label?: string;
   sublabel?: string;
+  enableCloudImport?: boolean;
   onFilesSelected: (files: File[]) => void;
 }
 
@@ -14,6 +16,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
   multiple,
   label = 'Drop files here or click to browse',
   sublabel,
+  enableCloudImport = true,
   onFilesSelected,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -25,59 +28,82 @@ export const DropZone: React.FC<DropZoneProps> = ({
     onFilesSelected(multiple ? files : [files[0]]);
   };
 
+  const extensions = accept
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s.startsWith('.'));
+
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={() => inputRef.current?.click()}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          inputRef.current?.click();
-        }
-      }}
-      onDragOver={(e) => {
-        e.preventDefault();
-        setIsDragging(true);
-      }}
-      onDragLeave={(e) => {
-        e.preventDefault();
-        setIsDragging(false);
-      }}
-      onDrop={(e) => {
-        e.preventDefault();
-        setIsDragging(false);
-        handleFiles(e.dataTransfer.files);
-      }}
-      className={`group relative cursor-pointer rounded-2xl border-2 border-dashed p-8 text-center transition-all ${
-        isDragging
-          ? 'border-indigo-400 bg-indigo-500/10 scale-[1.005]'
-          : 'border-slate-700 bg-slate-900/50 hover:border-indigo-500/60 hover:bg-slate-900/80'
-      }`}
-    >
-      <input
-        ref={inputRef}
-        type="file"
-        accept={accept}
-        multiple={multiple}
-        className="hidden"
-        onChange={(e) => {
-          handleFiles(e.target.files);
-          e.target.value = '';
+    <div className="space-y-2">
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => inputRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
         }}
-      />
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          handleFiles(e.dataTransfer.files);
+        }}
+        className={`group studio-dot-grid relative cursor-pointer rounded-xl border px-6 py-9 text-center transition-colors ${
+          isDragging
+            ? 'border-blue-500 bg-blue-500/10'
+            : 'border-dashed border-zinc-700/80 hover:border-zinc-500'
+        }`}
+      >
+        <input
+          ref={inputRef}
+          type="file"
+          accept={accept}
+          multiple={multiple}
+          className="hidden"
+          onChange={(e) => {
+            handleFiles(e.target.files);
+            e.target.value = '';
+          }}
+        />
 
-      <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-400 group-hover:bg-indigo-500/25 transition-colors">
-        <UploadCloud className="h-7 w-7" />
+        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-300 group-hover:border-zinc-500 group-hover:text-white transition-colors">
+          <Upload className="h-4 w-4" />
+        </div>
+
+        <p className="text-sm font-medium text-zinc-100">{label}</p>
+        {sublabel && <p className="mt-1 text-xs text-zinc-500">{sublabel}</p>}
+
+        {extensions.length > 0 && (
+          <div className="mt-3 flex flex-wrap justify-center gap-1">
+            {extensions.slice(0, 6).map((ext) => (
+              <span
+                key={ext}
+                className="rounded border border-zinc-800 bg-zinc-950/90 px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-400"
+              >
+                {ext.replace('.', '')}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
-      <p className="text-base font-semibold text-white">{label}</p>
-      {sublabel && <p className="mt-1 text-sm text-slate-400">{sublabel}</p>}
-
-      <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-slate-800/80 px-3 py-1 text-xs text-slate-300">
-        <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-        <span>Processed locally on your device — never uploaded to a server</span>
-      </div>
+      {enableCloudImport && (
+        <CloudImportBar
+          multiple={multiple}
+          extensions={extensions}
+          onFilesImported={(files) => onFilesSelected(multiple ? files : [files[0]])}
+        />
+      )}
     </div>
   );
 };

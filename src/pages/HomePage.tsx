@@ -1,262 +1,335 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  ArrowRight,
-  Cpu,
+  ArrowUpRight,
   FileText,
   Image as ImageIcon,
-  Layers,
   Search,
-  Server,
-  ShieldCheck,
-  Sparkles,
   Workflow,
 } from 'lucide-react';
 import { TOOL_CATALOG } from '../data/toolCatalog';
+import { fetchAiHealth } from '../services/aiClient';
+import { fetchWorkerHealth } from '../services/workerClient';
 import { ToolDefinition } from '../types/tools';
+
+interface SectionGroup {
+  id: string;
+  title: string;
+  subtitle: string;
+  tools: ToolDefinition[];
+}
 
 export const HomePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialCategory = searchParams.get('category') || 'all';
+  const activeFilter = searchParams.get('category') || 'all';
   const [query, setQuery] = useState('');
+  const [workerOnline, setWorkerOnline] = useState<boolean | null>(null);
+  const [aiOnline, setAiOnline] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    void fetchWorkerHealth().then((res) => {
+      if (mounted) setWorkerOnline(res.online);
+    });
+    void fetchAiHealth().then((res) => {
+      if (mounted) setAiOnline(res.online);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const filteredTools = useMemo(() => {
     const q = query.trim().toLowerCase();
     return TOOL_CATALOG.filter((tool) => {
-      if (initialCategory === 'live' && tool.availability !== 'live') return false;
-      if (initialCategory === 'pdf' && tool.category !== 'pdf') return false;
-      if (initialCategory === 'image' && tool.category !== 'image') return false;
-      if (initialCategory === 'workflow' && tool.category !== 'workflow') return false;
-      if (initialCategory === 'roadmap' && tool.availability === 'live') return false;
+      if (activeFilter === 'live' && tool.availability !== 'live') return false;
+      if (activeFilter === 'worker' && tool.availability !== 'worker') return false;
+      if (activeFilter === 'ai' && tool.availability !== 'ai') return false;
+      if (activeFilter === 'pdf' && tool.category !== 'pdf') return false;
+      if (activeFilter === 'image' && tool.category !== 'image') return false;
+      if (activeFilter === 'workflow' && tool.category !== 'workflow') return false;
 
       if (!q) return true;
       return (
         tool.name.toLowerCase().includes(q) ||
         tool.shortDescription.toLowerCase().includes(q) ||
-        tool.subCategory.toLowerCase().includes(q)
+        tool.subCategory.toLowerCase().includes(q) ||
+        tool.acceptedExtensions.some((e) => e.includes(q))
       );
     });
-  }, [initialCategory, query]);
+  }, [activeFilter, query]);
 
-  const liveTools = filteredTools.filter((t) => t.availability === 'live');
-  const roadmapTools = filteredTools.filter((t) => t.availability !== 'live');
+  const sections = useMemo<SectionGroup[]>(() => {
+    const groups: SectionGroup[] = [
+      {
+        id: 'pdf-organize-edit',
+        title: 'Organize & Edit PDF',
+        subtitle: 'Page manipulation, annotations, margins, and compression',
+        tools: filteredTools.filter(
+          (t) =>
+            t.category === 'pdf' &&
+            (t.subCategory === 'Organize PDF' ||
+              t.subCategory === 'Edit PDF' ||
+              t.subCategory === 'Optimize PDF')
+        ),
+      },
+      {
+        id: 'pdf-convert',
+        title: 'Convert PDF & Office',
+        subtitle: 'Bidirectional PDF, Office documents, HTML, Markdown, and PDF/A',
+        tools: filteredTools.filter(
+          (t) =>
+            t.category === 'pdf' &&
+            (t.subCategory === 'Convert to PDF' || t.subCategory === 'Convert from PDF')
+        ),
+      },
+      {
+        id: 'pdf-security-ai',
+        title: 'Security, Signatures & Document AI',
+        subtitle: 'SES/AES signatures, Smart Redact, diff compare, OCR, and LLM tools',
+        tools: filteredTools.filter(
+          (t) =>
+            t.category === 'pdf' &&
+            (t.subCategory === 'Security & Signatures' || t.subCategory === 'AI-Powered PDF')
+        ),
+      },
+      {
+        id: 'image-studio',
+        title: 'Image Studio',
+        subtitle: 'Compression, cropping, batch sizing, animated GIFs, and exotic formats',
+        tools: filteredTools.filter((t) => t.category === 'image'),
+      },
+      {
+        id: 'pipelines',
+        title: 'Automation Pipelines',
+        subtitle: 'Chain multi-step PDF and image tasks locally',
+        tools: filteredTools.filter((t) => t.category === 'workflow'),
+      },
+    ];
+
+    return groups.filter((g) => g.tools.length > 0);
+  }, [filteredTools]);
 
   const setCategory = (cat: string) => {
-    if (cat === 'all') {
-      setSearchParams({});
-    } else {
-      setSearchParams({ category: cat });
-    }
+    if (cat === 'all') setSearchParams({});
+    else setSearchParams({ category: cat });
   };
 
-  const renderToolCard = (tool: ToolDefinition) => {
-    const isLive = tool.availability === 'live';
-    const categoryIcon =
-      tool.category === 'workflow' ? (
-        <Workflow className="h-5 w-5 text-violet-400" />
-      ) : tool.category === 'pdf' ? (
-        <FileText className="h-5 w-5 text-rose-400" />
-      ) : (
-        <ImageIcon className="h-5 w-5 text-indigo-400" />
-      );
+  const counts = useMemo(
+    () => ({
+      all: TOOL_CATALOG.length,
+      live: TOOL_CATALOG.filter((t) => t.availability === 'live').length,
+      worker: TOOL_CATALOG.filter((t) => t.availability === 'worker').length,
+      ai: TOOL_CATALOG.filter((t) => t.availability === 'ai').length,
+    }),
+    []
+  );
+
+  const renderTile = (tool: ToolDefinition) => {
+    const runtimeBadge =
+      tool.availability === 'live'
+        ? { label: 'LOCAL', cls: 'text-emerald-400 border-emerald-500/25 bg-emerald-500/10' }
+        : tool.availability === 'worker'
+          ? { label: 'CLI', cls: 'text-blue-400 border-blue-500/25 bg-blue-500/10' }
+          : { label: 'AI', cls: 'text-amber-300 border-amber-500/25 bg-amber-500/10' };
 
     return (
       <Link
         key={tool.id}
         to={`/${tool.slug}`}
-        className={`group flex flex-col justify-between rounded-2xl border p-5 transition-all ${
-          isLive
-            ? 'border-slate-800 bg-slate-900/70 hover:border-indigo-500/60 hover:bg-slate-900 hover:-translate-y-0.5'
-            : 'border-slate-800/60 bg-slate-900/30 opacity-85 hover:opacity-100 hover:border-slate-700'
-        }`}
+        className="group flex flex-col justify-between rounded-xl border border-zinc-800/90 bg-[#111114] p-4 transition-colors hover:border-zinc-600 hover:bg-[#16161a]"
       >
         <div>
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800/90 border border-slate-700/70">
-              {categoryIcon}
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-zinc-400 group-hover:text-zinc-200 transition-colors">
+                {tool.category === 'workflow' ? (
+                  <Workflow className="h-3.5 w-3.5" />
+                ) : tool.category === 'pdf' ? (
+                  <FileText className="h-3.5 w-3.5" />
+                ) : (
+                  <ImageIcon className="h-3.5 w-3.5" />
+                )}
+              </span>
+              <h3 className="truncate text-[14px] font-semibold text-zinc-100 group-hover:text-white">
+                {tool.name}
+              </h3>
             </div>
-            {isLive ? (
-              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 border border-emerald-500/25">
-                {tool.badgeText ?? 'Local'}
-              </span>
-            ) : (
-              <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-medium text-slate-400 border border-slate-700">
-                {tool.availability === 'phase-2' ? 'Phase 2 · Worker' : 'Phase 3 · AI'}
-              </span>
-            )}
+            <span
+              className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium ${runtimeBadge.cls}`}
+            >
+              {runtimeBadge.label}
+            </span>
           </div>
 
-          <h3 className="text-base font-semibold text-white group-hover:text-indigo-200 transition-colors">
-            {tool.name}
-          </h3>
-          <p className="mt-1.5 text-sm text-slate-400 leading-relaxed">{tool.shortDescription}</p>
+          <p className="text-[13px] leading-relaxed text-zinc-400 line-clamp-2">
+            {tool.shortDescription}
+          </p>
         </div>
 
-        <div className="mt-4 flex items-center justify-between pt-3 border-t border-slate-800/70 text-xs">
-          <span className="text-slate-500">{tool.subCategory}</span>
-          <span className="inline-flex items-center gap-1 font-medium text-indigo-400 group-hover:translate-x-0.5 transition-transform">
-            {isLive ? 'Open Tool' : 'Preview Spec'}
-            <ArrowRight className="h-3.5 w-3.5" />
+        <div className="mt-3 flex items-center justify-between text-[11px] text-zinc-500">
+          <span className="font-mono truncate">
+            {tool.acceptedExtensions.length > 0
+              ? tool.acceptedExtensions.slice(0, 4).join(' ')
+              : 'URL / Pipeline'}
           </span>
+          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-zinc-600 group-hover:text-zinc-300 transition-colors" />
         </div>
       </Link>
     );
   };
 
-  const liveCount = TOOL_CATALOG.filter((t) => t.availability === 'live').length;
-
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-12">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950/40 p-8 sm:p-10">
-        <div className="max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-1 text-xs font-medium text-indigo-300">
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            <span>Phase 1 MVP · {liveCount} Local-First Tools Live in Your Browser</span>
-          </div>
-
-          <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-            Every PDF &amp; Image Tool.{' '}
-            <span className="bg-gradient-to-r from-indigo-400 via-violet-400 to-rose-400 bg-clip-text text-transparent">
-              One Unified Flow.
-            </span>
-          </h1>
-
-          <p className="text-base text-slate-300 sm:text-lg leading-relaxed">
-            FormatFlow combines iLovePDF and iLoveIMG capabilities into one privacy-first
-            workspace. Merge, split, organize, compress, resize, crop, watermark, or chain steps
-            into reusable automated workflows — zero server uploads required.
+    <div className="mx-auto max-w-[1360px] px-4 py-8 sm:px-6 space-y-8">
+      {/* Studio Header + Live Telemetry */}
+      <section className="grid gap-6 border-b border-zinc-800/80 pb-8 lg:grid-cols-12 lg:items-end">
+        <div className="lg:col-span-8 space-y-3">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-zinc-500">
+            FormatFlow Studio · {counts.all} Tools
           </p>
-
-          <div className="flex flex-wrap gap-3 pt-2">
+          <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+            Document &amp; image processing without the bloat.
+          </h1>
+          <p className="max-w-2xl text-sm leading-relaxed text-zinc-400">
+            Run PDF, image, signature, redaction, and multi-step pipelines directly inside your
+            browser sandbox, or route heavy Office, Chromium, and OCR workloads to your local
+            container engines.
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
             <Link
               to="/workflows"
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 hover:from-indigo-500 hover:to-violet-500"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-white transition-colors"
             >
-              <Workflow className="h-4 w-4" />
-              Launch Custom Workflows
+              <Workflow className="h-3.5 w-3.5" />
+              Open Pipeline Builder
             </Link>
             <Link
               to="/merge-pdf"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 px-5 py-3 text-sm font-semibold text-slate-200 hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-[#111114] px-3.5 py-2 text-xs font-medium text-zinc-300 hover:border-zinc-700 hover:text-white transition-colors"
             >
-              <Layers className="h-4 w-4 text-rose-400" />
-              Try Merge PDF
+              Merge PDFs
+            </Link>
+            <Link
+              to="/compress-image"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-[#111114] px-3.5 py-2 text-xs font-medium text-zinc-300 hover:border-zinc-700 hover:text-white transition-colors"
+            >
+              Compress Images
             </Link>
           </div>
         </div>
-      </section>
 
-      {/* Search + Category Tabs */}
-      <section className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-1.5">
-            {[
-              { id: 'all', label: 'All Tools' },
-              { id: 'live', label: `Ready Now (${liveCount})` },
-              { id: 'pdf', label: 'PDF Tools' },
-              { id: 'image', label: 'Image Tools' },
-              { id: 'workflow', label: 'Workflows' },
-              { id: 'roadmap', label: 'Phase 2–3 Roadmap' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setCategory(tab.id)}
-                className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
-                  initialCategory === tab.id
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800'
+        {/* Live Engine Matrix */}
+        <div className="lg:col-span-4 rounded-xl border border-zinc-800/90 bg-[#111114] p-4 space-y-2.5">
+          <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+            <span>Execution Runtimes</span>
+            <span>{counts.live} Local Ready</span>
+          </div>
+          <div className="divide-y divide-zinc-800/80 text-xs">
+            <div className="flex items-center justify-between py-2">
+              <span className="text-zinc-300">Browser Sandbox</span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                ACTIVE ({counts.live})
+              </span>
+            </div>
+            <div className="flex items-center justify-between py-2">
+              <span className="text-zinc-300">CLI Worker (:8000)</span>
+              <span
+                className={`inline-flex items-center gap-1.5 font-mono text-[11px] ${
+                  workerOnline ? 'text-blue-400' : 'text-zinc-500'
                 }`}
               >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search tools (e.g. merge, crop)..."
-              className="w-full rounded-xl border border-slate-800 bg-slate-900 pl-9 pr-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
-            />
-          </div>
-        </div>
-
-        {/* Live Tools Grid */}
-        {liveTools.length > 0 && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-white">
-                Local-First Tools (Available Now)
-              </h2>
-              <span className="text-xs text-slate-400">
-                Runs in-browser via pdf-lib, pdf.js &amp; Canvas
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    workerOnline ? 'bg-blue-400' : 'bg-zinc-600'
+                  }`}
+                />
+                {workerOnline === null ? 'CHECKING' : workerOnline ? 'ONLINE' : 'STANDBY'}
               </span>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {liveTools.map(renderToolCard)}
-            </div>
-          </div>
-        )}
-
-        {/* Roadmap Tools Grid */}
-        {roadmapTools.length > 0 && (
-          <div className="space-y-4 pt-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xl font-bold text-slate-200">
-                Upcoming Hybrid Stack Suite (Phase 2 &amp; 3)
-              </h2>
-              <span className="text-xs text-slate-400">
-                Requires Dockerized CLI Workers or FastAPI AI Microservice
+            <div className="flex items-center justify-between pt-2">
+              <span className="text-zinc-300">AI Service (:8001)</span>
+              <span
+                className={`inline-flex items-center gap-1.5 font-mono text-[11px] ${
+                  aiOnline ? 'text-amber-300' : 'text-zinc-500'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    aiOnline ? 'bg-amber-300' : 'bg-zinc-600'
+                  }`}
+                />
+                {aiOnline === null ? 'CHECKING' : aiOnline ? 'ONLINE' : 'STANDBY'}
               </span>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {roadmapTools.map(renderToolCard)}
-            </div>
-          </div>
-        )}
-
-        {filteredTools.length === 0 && (
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-10 text-center text-slate-400">
-            No tools matched "{query}". Try clearing your search filter.
-          </div>
-        )}
-      </section>
-
-      {/* Hybrid Architecture Summary */}
-      <section className="rounded-3xl border border-slate-800 bg-slate-900/40 p-6 sm:p-8">
-        <h2 className="text-lg font-bold text-white mb-4">FormatFlow Hybrid Architecture</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-            <Cpu className="h-5 w-5 text-emerald-400 mb-2" />
-            <h3 className="text-sm font-semibold text-white">Phase 1 · Browser Core (Live)</h3>
-            <p className="mt-1 text-xs text-slate-400 leading-relaxed">
-              React + TypeScript frontend executing PDF &amp; Image pipelines locally with zero
-              uploads, ready to bridge into Rust WASM &amp; Tauri Desktop/Mobile.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-            <Server className="h-5 w-5 text-sky-400 mb-2" />
-            <h3 className="text-sm font-semibold text-white">Phase 2 · Docker CLI Workers</h3>
-            <p className="mt-1 text-xs text-slate-400 leading-relaxed">
-              Headless LibreOffice, Ghostscript/QPDF, Headless Chromium, and libvips containers for
-              Office conversions, PDF/A, repair, and RAW/HEIC/PSD.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-            <Sparkles className="h-5 w-5 text-violet-400 mb-2" />
-            <h3 className="text-sm font-semibold text-white">Phase 3 · FastAPI AI Service</h3>
-            <p className="mt-1 text-xs text-slate-400 leading-relaxed">
-              Python GPU workers for Tesseract/PaddleOCR, rembg background removal, Real-ESRGAN
-              upscaling, LLM summarization, and layout-preserving translation.
-            </p>
           </div>
         </div>
       </section>
+
+      {/* Filter & Search Bar */}
+      <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-zinc-800/90 bg-[#111114] p-1">
+          {[
+            { id: 'all', label: `All (${counts.all})` },
+            { id: 'live', label: `Local (${counts.live})` },
+            { id: 'worker', label: `CLI (${counts.worker})` },
+            { id: 'ai', label: `AI (${counts.ai})` },
+            { id: 'pdf', label: 'PDF' },
+            { id: 'image', label: 'Images' },
+            { id: 'workflow', label: 'Pipelines' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setCategory(tab.id)}
+              className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                activeFilter === tab.id
+                  ? 'bg-zinc-800 text-white'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter by tool or extension (.heic)..."
+            className="w-full rounded-lg border border-zinc-800 bg-[#111114] pl-8 pr-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:outline-none"
+          />
+        </div>
+      </section>
+
+      {/* Categorized Sections */}
+      {sections.length > 0 ? (
+        <div className="space-y-10">
+          {sections.map((section) => (
+            <section key={section.id} className="space-y-3.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-semibold text-zinc-100">{section.title}</h2>
+                  <p className="text-xs text-zinc-500">{section.subtitle}</p>
+                </div>
+                <span className="font-mono text-[11px] text-zinc-600 tabular-nums">
+                  {section.tools.length} tools
+                </span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {section.tools.map(renderTile)}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-xl border border-zinc-800 bg-[#111114] p-10 text-center text-sm text-zinc-500">
+          No tools matched &ldquo;{query}&rdquo;.
+        </div>
+      )}
     </div>
   );
 };

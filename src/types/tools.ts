@@ -1,6 +1,6 @@
 export type ToolCategory = 'pdf' | 'image' | 'workflow';
 
-export type ToolAvailability = 'live' | 'phase-2' | 'phase-3';
+export type ToolAvailability = 'live' | 'worker' | 'ai';
 
 export type PdfSubCategory =
   | 'Organize PDF'
@@ -52,6 +52,8 @@ export interface ProcessedArtifact {
   originalSize?: number;
   previewUrl?: string;
   meta?: string;
+  serverJobId?: string;
+  serverExpiresAt?: number;
 }
 
 export interface PdfPageThumbnail {

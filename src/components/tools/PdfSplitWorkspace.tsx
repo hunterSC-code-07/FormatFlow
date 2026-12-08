@@ -70,9 +70,9 @@ export const PdfSplitWorkspace: React.FC<PdfSplitWorkspaceProps> = ({ tool }) =>
         }}
       />
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
+      <div className="rounded-xl border border-zinc-800 bg-[#111114] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
             Split Strategy
           </h3>
           {activeFile?.pageCount && (
@@ -94,8 +94,8 @@ export const PdfSplitWorkspace: React.FC<PdfSplitWorkspaceProps> = ({ tool }) =>
               onClick={() => setMode(opt.id as SplitPdfOptions['mode'])}
               className={`rounded-xl px-4 py-2 text-sm font-medium border transition-colors ${
                 mode === opt.id
-                  ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200'
-                  : 'border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800'
+                  ? 'border-blue-500 bg-blue-500/15 text-blue-200'
+                  : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:bg-zinc-900'
               }`}
             >
               {opt.label}
@@ -106,7 +106,7 @@ export const PdfSplitWorkspace: React.FC<PdfSplitWorkspaceProps> = ({ tool }) =>
         {mode === 'ranges' && (
           <div className="space-y-3 max-w-lg">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 Page Ranges (comma-separated, e.g. <code className="text-indigo-300">1-3, 4, 5-8</code>)
               </label>
               <input
@@ -114,15 +114,15 @@ export const PdfSplitWorkspace: React.FC<PdfSplitWorkspaceProps> = ({ tool }) =>
                 value={ranges}
                 onChange={(e) => setRanges(e.target.value)}
                 placeholder="1-3, 5, 6-8"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
-            <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+            <label className="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={mergeRangesIntoOne}
                 onChange={(e) => setMergeRangesIntoOne(e.target.checked)}
-                className="rounded border-slate-700 bg-slate-950 text-indigo-500"
+                className="rounded border-zinc-800 bg-zinc-950 text-indigo-500"
               />
               Merge all specified ranges into a single PDF
             </label>
@@ -131,7 +131,7 @@ export const PdfSplitWorkspace: React.FC<PdfSplitWorkspaceProps> = ({ tool }) =>
 
         {mode === 'fixed-interval' && (
           <div className="max-w-xs">
-            <label className="block text-xs font-medium text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-zinc-300 mb-1">
               Pages per split file
             </label>
             <input
@@ -139,7 +139,7 @@ export const PdfSplitWorkspace: React.FC<PdfSplitWorkspaceProps> = ({ tool }) =>
               min={1}
               value={interval}
               onChange={(e) => setInterval(Math.max(1, Number(e.target.value) || 1))}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
             />
           </div>
         )}
@@ -154,7 +154,7 @@ export const PdfSplitWorkspace: React.FC<PdfSplitWorkspaceProps> = ({ tool }) =>
           type="button"
           disabled={processing || !activeFile}
           onClick={handleSplit}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3 text-sm font-semibold text-white hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40 disabled:pointer-events-none"
+          className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-white disabled:opacity-40 disabled:pointer-events-none"
         >
           {processing ? (
             <>

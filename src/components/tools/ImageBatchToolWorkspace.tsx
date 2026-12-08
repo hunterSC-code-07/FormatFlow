@@ -40,10 +40,10 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
   const [results, setResults] = useState<ProcessedArtifact[]>([]);
 
   // Compress
-  const [compressQuality, setCompressQuality] = useState(0.75);
+  const [compressQuality, setCompressQuality] = useState(0.7);
   const [compressMaxDim, setCompressMaxDim] = useState<string>('');
   const [compressFormat, setCompressFormat] =
-    useState<CompressImageOptions['outputFormat']>('original');
+    useState<CompressImageOptions['outputFormat']>('auto');
 
   // Resize
   const [resizeMode, setResizeMode] = useState<'pixels' | 'percentage'>('percentage');
@@ -171,15 +171,15 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
         }}
       />
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
+      <div className="rounded-xl border border-zinc-800 bg-[#111114] p-5 space-y-4">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
           {tool.name} Settings
         </h3>
 
         {tool.id === 'compress-image' && (
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 Quality ({Math.round(compressQuality * 100)}%)
               </label>
               <input
@@ -189,11 +189,11 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
                 step={0.05}
                 value={compressQuality}
                 onChange={(e) => setCompressQuality(Number(e.target.value))}
-                className="w-full accent-indigo-500"
+                className="w-full accent-blue-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 Max Width/Height (px, optional)
               </label>
               <input
@@ -201,21 +201,23 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
                 placeholder="Keep original"
                 value={compressMaxDim}
                 onChange={(e) => setCompressMaxDim(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Output Format</label>
+              <label className="block text-xs font-medium text-zinc-300 mb-1">Output Format</label>
               <select
                 value={compressFormat}
                 onChange={(e) =>
                   setCompressFormat(e.target.value as CompressImageOptions['outputFormat'])
                 }
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
               >
-                <option value="original">Keep Original</option>
+                <option value="auto">Auto (Smallest Size)</option>
+                <option value="original">Keep Original Format</option>
                 <option value="image/webp">WEBP (Best Compression)</option>
                 <option value="image/jpeg">JPG</option>
+                <option value="image/png">Indexed PNG (Quantized)</option>
               </select>
             </div>
           </div>
@@ -229,8 +231,8 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
                 onClick={() => setResizeMode('percentage')}
                 className={`rounded-xl px-4 py-2 text-sm font-medium border ${
                   resizeMode === 'percentage'
-                    ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200'
-                    : 'border-slate-700 bg-slate-950 text-slate-300'
+                    ? 'border-blue-500 bg-blue-500/15 text-blue-200'
+                    : 'border-zinc-800 bg-zinc-950 text-zinc-300'
                 }`}
               >
                 By Percentage
@@ -240,8 +242,8 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
                 onClick={() => setResizeMode('pixels')}
                 className={`rounded-xl px-4 py-2 text-sm font-medium border ${
                   resizeMode === 'pixels'
-                    ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200'
-                    : 'border-slate-700 bg-slate-950 text-slate-300'
+                    ? 'border-blue-500 bg-blue-500/15 text-blue-200'
+                    : 'border-zinc-800 bg-zinc-950 text-zinc-300'
                 }`}
               >
                 Exact Pixels
@@ -261,39 +263,39 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
                     onClick={() => setResizePct(preset.pct)}
                     className={`rounded-xl px-3.5 py-2 text-xs font-medium border ${
                       resizePct === preset.pct
-                        ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200'
-                        : 'border-slate-700 bg-slate-950 text-slate-300'
+                        ? 'border-blue-500 bg-blue-500/15 text-blue-200'
+                        : 'border-zinc-800 bg-zinc-950 text-zinc-300'
                     }`}
                   >
                     {preset.label}
                   </button>
                 ))}
                 <div className="flex items-center gap-2 ml-2">
-                  <span className="text-xs text-slate-400">Custom %:</span>
+                  <span className="text-xs text-zinc-400">Custom %:</span>
                   <input
                     type="number"
                     min={5}
                     max={400}
                     value={resizePct}
                     onChange={(e) => setResizePct(Number(e.target.value) || 50)}
-                    className="w-20 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-white"
+                    className="w-20 rounded-xl border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-sm text-white"
                   />
                 </div>
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 max-w-md">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Width (px)</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">Width (px)</label>
                   <input
                     type="number"
                     placeholder="Auto"
                     value={resizeWidth}
                     onChange={(e) => setResizeWidth(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">
                     Height (px)
                   </label>
                   <input
@@ -301,7 +303,7 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
                     placeholder="Auto"
                     value={resizeHeight}
                     onChange={(e) => setResizeHeight(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
                   />
                 </div>
               </div>
@@ -309,22 +311,22 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
 
             <div className="flex flex-wrap gap-6">
               {resizeMode === 'pixels' && (
-                <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                <label className="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={maintainAspect}
                     onChange={(e) => setMaintainAspect(e.target.checked)}
-                    className="rounded border-slate-700 bg-slate-950 text-indigo-500"
+                    className="rounded border-zinc-800 bg-zinc-950 text-indigo-500"
                   />
                   Maintain aspect ratio
                 </label>
               )}
-              <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={doNotEnlarge}
                   onChange={(e) => setDoNotEnlarge(e.target.checked)}
-                  className="rounded border-slate-700 bg-slate-950 text-indigo-500"
+                  className="rounded border-zinc-800 bg-zinc-950 text-indigo-500"
                 />
                 Do not enlarge if smaller
               </label>
@@ -342,8 +344,8 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
                   onClick={() => setRotateDeg(deg)}
                   className={`rounded-xl px-4 py-2 text-sm font-medium border ${
                     rotateDeg === deg
-                      ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200'
-                      : 'border-slate-700 bg-slate-950 text-slate-300'
+                      ? 'border-blue-500 bg-blue-500/15 text-blue-200'
+                      : 'border-zinc-800 bg-zinc-950 text-zinc-300'
                   }`}
                 >
                   {deg === 0 ? '0° (Flip Only)' : `${deg}° Clockwise`}
@@ -351,7 +353,7 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-6">
-              <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={flipH}
@@ -359,7 +361,7 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
                 />
                 Flip Horizontal
               </label>
-              <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={flipV}
@@ -368,13 +370,13 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
                 Flip Vertical
               </label>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-400">Apply to:</span>
+                <span className="text-xs text-zinc-400">Apply to:</span>
                 <select
                   value={orientationFilter}
                   onChange={(e) =>
                     setOrientationFilter(e.target.value as RotateImageOptions['orientationFilter'])
                   }
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-white"
+                  className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm text-white"
                 >
                   <option value="all">All Images</option>
                   <option value="landscape-only">Landscape Only</option>
@@ -388,16 +390,16 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
         {tool.id === 'watermark-image' && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Text</label>
+              <label className="block text-xs font-medium text-zinc-300 mb-1">Text</label>
               <input
                 type="text"
                 value={wmText}
                 onChange={(e) => setWmText(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 Opacity ({Math.round(wmOpacity * 100)}%)
               </label>
               <input
@@ -407,33 +409,33 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
                 step={0.05}
                 value={wmOpacity}
                 onChange={(e) => setWmOpacity(Number(e.target.value))}
-                className="w-full accent-indigo-500"
+                className="w-full accent-blue-500"
               />
             </div>
             <div className="flex gap-3">
               <div className="flex-1">
-                <label className="block text-xs font-medium text-slate-300 mb-1">Font Size</label>
+                <label className="block text-xs font-medium text-zinc-300 mb-1">Font Size</label>
                 <input
                   type="number"
                   min={12}
                   max={140}
                   value={wmFontSize}
                   onChange={(e) => setWmFontSize(Number(e.target.value) || 32)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Color</label>
+                <label className="block text-xs font-medium text-zinc-300 mb-1">Color</label>
                 <input
                   type="color"
                   value={wmColor}
                   onChange={(e) => setWmColor(e.target.value)}
-                  className="h-9 w-12 cursor-pointer rounded-lg border border-slate-700 bg-slate-950 p-0.5"
+                  className="h-9 w-12 cursor-pointer rounded-lg border border-zinc-800 bg-zinc-950 p-0.5"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
                 Placement (9-Grid)
               </label>
               <div className="grid grid-cols-3 gap-1.5 w-36">
@@ -445,7 +447,7 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
                     className={`rounded-lg py-1.5 text-xs font-semibold border ${
                       wmPos === pos.id
                         ? 'border-indigo-500 bg-indigo-500/30 text-white'
-                        : 'border-slate-700 bg-slate-950 text-slate-400 hover:text-white'
+                        : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white'
                     }`}
                   >
                     {pos.label}
@@ -460,7 +462,7 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
           <div className="grid gap-4 sm:grid-cols-3">
             {tool.id === 'convert-from-jpg' && (
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-zinc-300 mb-1">
                   Target Format
                 </label>
                 <select
@@ -468,7 +470,7 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
                   onChange={(e) =>
                     setConvertTarget(e.target.value as 'image/jpeg' | 'image/png' | 'image/webp')
                   }
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
                 >
                   <option value="image/png">PNG (Lossless)</option>
                   <option value="image/webp">WEBP (Modern Web)</option>
@@ -476,7 +478,7 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
               </div>
             )}
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 Quality ({Math.round(convertQuality * 100)}%)
               </label>
               <input
@@ -486,19 +488,19 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
                 step={0.05}
                 value={convertQuality}
                 onChange={(e) => setConvertQuality(Number(e.target.value))}
-                className="w-full accent-indigo-500"
+                className="w-full accent-blue-500"
               />
             </div>
             {tool.id === 'convert-to-jpg' && (
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-zinc-300 mb-1">
                   Transparency Fill Color
                 </label>
                 <input
                   type="color"
                   value={convertBg}
                   onChange={(e) => setConvertBg(e.target.value)}
-                  className="h-9 w-16 cursor-pointer rounded-lg border border-slate-700 bg-slate-950 p-0.5"
+                  className="h-9 w-16 cursor-pointer rounded-lg border border-zinc-800 bg-zinc-950 p-0.5"
                 />
               </div>
             )}
@@ -515,7 +517,7 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
           type="button"
           disabled={processing || items.length === 0}
           onClick={handleRun}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3 text-sm font-semibold text-white hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 px-5 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-white disabled:opacity-40"
         >
           {processing ? (
             <>
