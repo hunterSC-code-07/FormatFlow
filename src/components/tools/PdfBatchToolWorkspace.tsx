@@ -16,6 +16,7 @@ import { readFileAsUint8Array } from '../../utils/fileHelpers';
 import { DropZone } from '../DropZone';
 import { FileQueueList } from '../FileQueueList';
 import { ResultsPanel } from '../ResultsPanel';
+import { getLocalCorporatePresets } from '../../services/gatewayClient';
 
 interface PdfBatchToolWorkspaceProps {
   tool: ToolDefinition;
@@ -192,9 +193,30 @@ export const PdfBatchToolWorkspace: React.FC<PdfBatchToolWorkspaceProps> = ({ to
 
       {/* Tool-specific controls */}
       <div className="rounded-xl border border-zinc-800 bg-[#111114] p-5 space-y-4">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
-          {tool.name} Options
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
+            {tool.name} Options
+          </h3>
+          {(tool.id === 'watermark-pdf' || tool.id === 'add-page-numbers') && (
+            <button
+              type="button"
+              onClick={() => {
+                const p = getLocalCorporatePresets();
+                if (tool.id === 'watermark-pdf') {
+                  setWmText(p.watermark_text);
+                  setWmColor(p.watermark_color);
+                  setWmOpacity(p.watermark_opacity);
+                } else {
+                  setNumFormat(p.page_number_format);
+                  setNumPosition(p.page_number_position);
+                }
+              }}
+              className="rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:border-zinc-700 hover:text-white"
+            >
+              Apply Corporate Preset
+            </button>
+          )}
+        </div>
 
         {tool.id === 'merge-pdf' && (
           <div className="max-w-md">

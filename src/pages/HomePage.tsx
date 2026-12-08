@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { TOOL_CATALOG } from '../data/toolCatalog';
 import { fetchAiHealth } from '../services/aiClient';
+import { fetchGatewayHealth } from '../services/gatewayClient';
 import { fetchWorkerHealth } from '../services/workerClient';
 import { ToolDefinition } from '../types/tools';
 
@@ -25,6 +26,7 @@ export const HomePage: React.FC = () => {
   const [query, setQuery] = useState('');
   const [workerOnline, setWorkerOnline] = useState<boolean | null>(null);
   const [aiOnline, setAiOnline] = useState<boolean | null>(null);
+  const [gatewayOnline, setGatewayOnline] = useState<boolean | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -33,6 +35,9 @@ export const HomePage: React.FC = () => {
     });
     void fetchAiHealth().then((res) => {
       if (mounted) setAiOnline(res.online);
+    });
+    void fetchGatewayHealth().then((res) => {
+      if (mounted) setGatewayOnline(res.online);
     });
     return () => {
       mounted = false;
@@ -247,7 +252,7 @@ export const HomePage: React.FC = () => {
                 {workerOnline === null ? 'CHECKING' : workerOnline ? 'ONLINE' : 'STANDBY'}
               </span>
             </div>
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex items-center justify-between py-2">
               <span className="text-zinc-300">AI Service (:8001)</span>
               <span
                 className={`inline-flex items-center gap-1.5 font-mono text-[11px] ${
@@ -260,6 +265,21 @@ export const HomePage: React.FC = () => {
                   }`}
                 />
                 {aiOnline === null ? 'CHECKING' : aiOnline ? 'ONLINE' : 'STANDBY'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between pt-2">
+              <span className="text-zinc-300">Enterprise Gateway (:8080)</span>
+              <span
+                className={`inline-flex items-center gap-1.5 font-mono text-[11px] ${
+                  gatewayOnline ? 'text-emerald-400' : 'text-zinc-500'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    gatewayOnline ? 'bg-emerald-400' : 'bg-zinc-600'
+                  }`}
+                />
+                {gatewayOnline === null ? 'CHECKING' : gatewayOnline ? 'ONLINE' : 'STANDBY'}
               </span>
             </div>
           </div>

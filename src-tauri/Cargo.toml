@@ -1,0 +1,20 @@
+[package]
+name = "formatflow"
+version = "0.4.0"
+description = "FormatFlow unified document and image processing studio"
+authors = ["FormatFlow"]
+edition = "2021"
+
+[lib]
+name = "formatflow_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

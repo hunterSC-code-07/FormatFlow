@@ -17,6 +17,7 @@ import { PdfRedactWorkspace } from '../components/tools/PdfRedactWorkspace';
 import { PdfCompareWorkspace } from '../components/tools/PdfCompareWorkspace';
 import { PdfMarkdownEditWorkspace } from '../components/tools/PdfMarkdownEditWorkspace';
 import { AnimatedGifAndMemeWorkspace } from '../components/tools/AnimatedGifAndMemeWorkspace';
+import { ScanToPdfWorkspace } from '../components/tools/ScanToPdfWorkspace';
 
 export const ToolPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -59,6 +60,8 @@ export const ToolPage: React.FC = () => {
     switch (tool.id) {
       case 'split-pdf':
         return <PdfSplitWorkspace tool={tool} />;
+      case 'scan-to-pdf':
+        return <ScanToPdfWorkspace tool={tool} />;
       case 'remove-pages':
       case 'extract-pages':
       case 'organize-pdf':

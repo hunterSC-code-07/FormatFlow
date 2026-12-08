@@ -8,5 +8,8 @@ coverage
 *.tsbuildinfo
 services/worker/.venv
 services/ai/.venv
+services/gateway/.venv
+src-tauri/target
+/formatflow.exe
 **/__pycache__
 .pytest_cache

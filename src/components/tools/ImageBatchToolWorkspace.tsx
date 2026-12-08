@@ -16,6 +16,7 @@ import { readFileAsUint8Array } from '../../utils/fileHelpers';
 import { DropZone } from '../DropZone';
 import { FileQueueList } from '../FileQueueList';
 import { ResultsPanel } from '../ResultsPanel';
+import { getLocalCorporatePresets } from '../../services/gatewayClient';
 
 interface ImageBatchToolWorkspaceProps {
   tool: ToolDefinition;
@@ -172,9 +173,31 @@ export const ImageBatchToolWorkspace: React.FC<ImageBatchToolWorkspaceProps> = (
       />
 
       <div className="rounded-xl border border-zinc-800 bg-[#111114] p-5 space-y-4">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
-          {tool.name} Settings
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
+            {tool.name} Settings
+          </h3>
+          {(tool.id === 'watermark-image' || tool.id === 'resize-image') && (
+            <button
+              type="button"
+              onClick={() => {
+                const p = getLocalCorporatePresets();
+                if (tool.id === 'watermark-image') {
+                  setWmText(p.watermark_text);
+                  setWmColor(p.watermark_color);
+                  setWmOpacity(p.watermark_opacity);
+                } else {
+                  setResizeMode('pixels');
+                  setResizeWidth(String(p.standard_resize_width));
+                  setResizeHeight('');
+                }
+              }}
+              className="rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:border-zinc-700 hover:text-white"
+            >
+              Apply Corporate Preset
+            </button>
+          )}
+        </div>
 
         {tool.id === 'compress-image' && (
           <div className="grid gap-4 sm:grid-cols-3">

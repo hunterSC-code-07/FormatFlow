@@ -1,88 +1,117 @@
 # FormatFlow
 
-**FormatFlow** is a unified, local-first document and image processing platform combining PDF tools, image tools, and chained custom workflows in one React + TypeScript application.
+**FormatFlow** is a unified document, image, and workflow processing studio. It runs core PDF, image, signature, redaction, and automation tools directly inside the browser sandbox with zero uploads, and pairs with containerized CLI, AI, and API gateway services for heavy conversions, OCR, LLM workflows, and enterprise integrations.
 
-## Phase 1 MVP (Implemented — 100% Browser-Local)
+---
 
-All Phase 1 tools run directly in your browser using `pdf-lib`, `pdfjs-dist`, `jszip`, and the HTML5 Canvas API — zero server uploads required.
+## Capabilities
 
 ### PDF Tools
-- **Merge PDF** (`/merge-pdf`): Combine multiple PDFs with drag/button reordering and A–Z / Z–A sorting.
-- **Split PDF** (`/split-pdf`): Split by custom page ranges, extract all pages, or split by fixed page interval.
-- **Remove Pages** (`/remove-pages`): Visual page thumbnail grid to mark and remove pages.
-- **Extract Pages** (`/extract-pages`): Select pages via thumbnails and export as a single PDF or `.zip`.
-- **Organize PDF** (`/organize-pdf`): Reorder, rotate, or delete individual pages across one or more PDFs.
-- **Rotate PDF** (`/rotate-pdf`): Batch-rotate PDFs by 90°, 180°, or 270°.
-- **Add Page Numbers** (`/add-page-numbers`): Stamp customizable page numbers with placement, start index, and color.
-- **Add Watermark (PDF)** (`/watermark-pdf`): Centered or tiled text watermarks with opacity, angle, and color controls.
-- **Image to PDF** (`/jpg-to-pdf`): Convert JPG, PNG, and WEBP images into A4, Letter, or Fit-to-Image PDFs.
-- **PDF to JPG** (`/pdf-to-jpg`): Render PDF pages to JPG or PNG at configurable DPI scale.
+
+- **Organize & Edit**
+  - **Merge PDF** (`/merge-pdf`) — Combine multiple PDFs with drag/button reordering and A–Z / Z–A queue sorting.
+  - **Split PDF** (`/split-pdf`) — Split by custom page ranges, extract every page, or split at fixed intervals.
+  - **Remove Pages** (`/remove-pages`) & **Extract Pages** (`/extract-pages`) — Visual page thumbnail selector with single PDF or `.zip` export.
+  - **Organize PDF** (`/organize-pdf`) — Reorder, rotate individual pages, or delete pages across one or more PDFs.
+  - **Rotate PDF** (`/rotate-pdf`), **Crop PDF** (`/crop-pdf`), **Edit PDF** (`/edit-pdf`), **Add Page Numbers** (`/add-page-numbers`), & **Add Watermark** (`/watermark-pdf`).
+  - **Scan to PDF** (`/scan-to-pdf`) — Capture document scans via mobile/webcam with contrast enhancement into an A4 PDF.
+- **Optimize & Repair**
+  - **Compress PDF** (`/compress-pdf`) — Deep stream & image compression (`extreme`, `high`, `regular`) via Ghostscript.
+  - **Repair PDF** (`/repair-pdf`) — Recover damaged XREF tables and streams via MuPDF / QPDF.
+  - **OCR PDF** (`/ocr-pdf`) — Standard & Advanced OCR tiers to build searchable PDFs and extract text.
+- **Convert**
+  - **To PDF:** Image to PDF (`/jpg-to-pdf`), Word to PDF (`/word-to-pdf`), PowerPoint to PDF (`/powerpoint-to-pdf`), Excel to PDF (`/excel-to-pdf`), and HTML URL to PDF (`/html-to-pdf`).
+  - **From PDF:** PDF to JPG/PNG (`/pdf-to-jpg`), PDF to PDF/A-2 (`/pdf-to-pdfa`), and PDF to Markdown (`/pdf-to-markdown`).
+- **Forms, Security & Signatures**
+  - **PDF Forms** (`/pdf-forms`) — Auto-detect & fill AcroForm fields, append new fillable fields, and optionally flatten.
+  - **Sign PDF** (`/sign-pdf`) — Draw or type electronic signatures (`SES` / `AES`) with SHA-256 certificate pages and JSON audit trails.
+  - **Redact PDF** (`/redact-pdf`) — Manual blackout regions plus **Smart Redact** auto-detection for emails, phone numbers, SSNs, cards, IPs, and custom keywords with irreversible rasterization.
+  - **Compare PDF** (`/compare-pdf`) — Side-by-side page rendering and line-by-line text diff viewer.
+  - **Unlock PDF** (`/unlock-pdf`) & **Protect PDF** (`/protect-pdf`) — Decrypt or apply 256-bit AES encryption via QPDF.
+- **Document AI**
+  - **AI Summarizer** (`/ai-summarizer`) — Executive summaries and key bullet points (OpenAI-compatible LLM or local extractive scoring).
+  - **Translate PDF** (`/translate-pdf`) — Full-document translation into target languages while preserving structure.
 
 ### Image Tools
-- **Compress Image** (`/compress-image`): Quality, max-dimension, and format optimization for JPG, PNG, and WEBP.
-- **Resize Image** (`/resize-image`): Exact pixel dimensions or percentage presets (`25%`, `50%`, `75%`) with aspect-ratio lock and "do not enlarge".
-- **Crop Image** (`/crop-image`): Interactive crop preview with aspect presets (`1:1`, `3:2`, `4:3`, `5:4`, `4:5`, `3:4`, `2:3`) and pixel coords.
-- **Rotate Image** (`/rotate-image`): Bulk rotate/flip with `All`, `Landscape Only`, and `Portrait Only` orientation filters.
-- **Watermark Image** (`/watermark-image`): 9-grid text watermark placement with opacity and color.
-- **Blur Face & Regions** (`/blur-face`): Interactive drag-box privacy blur for faces, license plates, or sensitive areas.
-- **Convert to JPG** (`/convert-to-jpg`): Bulk convert PNG, WEBP, SVG, GIF, and BMP to JPG.
-- **Convert from JPG** (`/convert-from-jpg`): Batch convert JPG to PNG or WEBP.
 
-### Custom Workflows
-- **Workflow Builder** (`/workflows`): Chain compatible image and PDF operations (e.g., *Resize → Watermark → Compress* or *Images → A4 PDF → Page Numbers → Watermark*), load presets, save custom workflows to `localStorage`, and run pipelines locally.
+- **Optimize & AI**
+  - **Compress Image** (`/compress-image`) — Auto-smallest format selector, 8-bit median-cut indexed PNG quantization, adaptive lossy quality, and non-inflation protection.
+  - **Remove Background** (`/remove-background`) — Subject segmentation (`rembg` / U²-Net) with transparent PNG output.
+  - **Upscale Image** (`/upscale-image`) — 2x / 4x super-resolution enhancement.
+- **Edit & Create**
+  - **Resize Image** (`/resize-image`) — Exact pixels or percentage presets (`25%`, `50%`, `75%`) with aspect-ratio lock and "do not enlarge".
+  - **Crop Image** (`/crop-image`) — Interactive drag selection, standard aspect ratios (`1:1`, `3:2`, `4:3`, `5:4`, `4:5`, `3:4`, `2:3`), and pixel inputs.
+  - **Rotate Image** (`/rotate-image`) — Bulk rotate/flip with `All`, `Landscape Only`, and `Portrait Only` orientation filters.
+  - **Watermark Image** (`/watermark-image`) — 9-grid text watermark placement with opacity and color controls.
+  - **Blur Face & Regions** (`/blur-face`) — Draw privacy blur rectangles over faces, license plates, or sensitive areas.
+  - **Photo & Meme Studio** (`/meme-generator`) — Captions, borders, brightness, contrast, saturation, grayscale, and sepia filters.
+- **Convert**
+  - **Convert to JPG** (`/convert-to-jpg`) — Bulk convert PNG, WEBP, SVG, GIF, and BMP to JPG.
+  - **Convert from JPG** (`/convert-from-jpg`) — Batch convert to PNG or WEBP.
+  - **Animated GIF Maker** (`/animated-gif`) — Pure-TypeScript GIF89a encoder combining multiple images with frame delay and loop controls.
+  - **HEIC / PSD / RAW / TIFF Converter** (`/exotic-to-jpg`) — Convert exotic formats via ImageMagick / libvips.
+  - **HTML to Image** (`/html-to-image`) — Capture full-page PNG/JPG renders of public URLs via Headless Chromium.
 
-## Phase 2 (Dockerized CLI Worker & Cloud Integrations)
+### Automation, Cloud & Enterprise
 
-### Dockerized Worker (`services/worker/`)
-FastAPI service wrapping headless CLI engines with automatic 90-minute TTL cleanup and manual instant deletion (`DELETE /api/v1/jobs/{job_id}`):
-- **LibreOffice (Headless):** Word (`DOC`/`DOCX`), PowerPoint (`PPT`/`PPTX`), and Excel (`XLS`/`XLSX`) to PDF (`/api/v1/convert/office-to-pdf`).
-- **Ghostscript:** Deep PDF compression (`extreme` / `high` / `regular`) and ISO PDF/A-2 conversion (`/api/v1/pdf/compress`, `/api/v1/pdf/pdfa`).
-- **QPDF / MuPDF:** PDF repair, unlock, and 256-bit AES encryption (`/api/v1/pdf/repair`, `/api/v1/pdf/unlock`, `/api/v1/pdf/protect`).
-- **Headless Chromium (Playwright):** Live URL to PDF or full-page PNG/JPG with SSRF protection (`/api/v1/convert/html-to-pdf`, `/api/v1/convert/html-to-image`).
-- **ImageMagick / libvips:** Exotic image conversion for `HEIC`, `PSD`, `TIFF`, and `RAW` (`/api/v1/image/convert-exotic`).
+- **Pipeline Builder** (`/workflows`) — Chain compatible image and PDF steps (e.g., *Images → A4 PDF → Page Numbers → Watermark*, or *Resize → Watermark → Compress*) with built-in templates and `localStorage` persistence.
+- **Command Palette (`Ctrl+K`)** — Instant keyboard navigation across all tools by name, category, or file extension.
+- **Cloud Storage** — Direct import and export via **Google Drive** and **Dropbox** configurable in-app or via `.env`.
+- **Developer API (`/developer-api`)** — Scoped `ff_live_...` API keys (SHA-256 hashed), sliding-window rate limiting, usage counters, and REST endpoints (`/v1/pdf/compress`, `/v1/convert/office-to-pdf`, `/v1/convert/html-to-pdf`, `/v1/ai/ocr-pdf`, `/v1/ai/summarize-pdf`).
+- **Enterprise Console (`/enterprise`)** — Team member roles, shared corporate watermark/resize/page-number defaults, regional processing policy, and OIDC SSO (`S256` PKCE).
+- **Privacy Controls** — Browser tools run entirely offline; server-side Worker and AI artifacts auto-expire (90-minute TTL) and support manual instant deletion (`Purge`).
+- **Cross-Platform Shell (`src-tauri/`)** — Tauri v2 configuration for packaging as a native Windows, macOS, Linux, iOS, or Android app.
 
-Start the worker container:
+---
+
+## Architecture
+
+| Component | Path | Default Port | Role |
+| :--- | :--- | :--- | :--- |
+| **Web Studio** | `src/` | `5173` | React + TypeScript + Vite UI, client-side PDF/Image/GIF/Workflow engines |
+| **CLI Worker** | `services/worker/` | `8000` | FastAPI wrapper for LibreOffice, Ghostscript, QPDF, MuPDF, ImageMagick/libvips, Playwright |
+| **AI Service** | `services/ai/` | `8001` | FastAPI service for Tesseract OCR, `rembg`, upscaling, summarization, translation |
+| **API & Enterprise Gateway** | `services/gateway/` | `8080` | Public `/v1/*` API auth, rate limiting, SQLite team/presets/SSO store |
+| **Native Shell** | `src-tauri/` | — | Tauri v2 desktop & mobile wrapper with native filesystem commands |
+
+---
+
+## Quick Start
+
+### Frontend (Web Studio)
+
+```bash
+npm install
+npm run dev              # Local browser: http://localhost:5173
+npm run dev -- --host    # Expose on local Wi-Fi for phones/tablets
+npm run build            # Production build in dist/
+```
+
+### Backend Services (Docker)
+
 ```bash
 docker compose up --build
 ```
 
-### Cloud Storage Integration
-Import and export files with **Google Drive** and **Dropbox** via the in-app Cloud Settings modal or `.env` variables:
-- `VITE_WORKER_API_URL` (default `http://localhost:8000`)
-- `VITE_GOOGLE_CLIENT_ID` & `VITE_GOOGLE_API_KEY`
-- `VITE_DROPBOX_APP_KEY`
+Starts `worker` (`:8000`), `ai` (`:8001`), and `gateway` (`:8080`).
 
-## Development Commands
+### Environment Variables (Optional)
+
+- `VITE_WORKER_API_URL` (default `http://localhost:8000`)
+- `VITE_AI_API_URL` (default `http://localhost:8001`)
+- `VITE_GATEWAY_API_URL` (default `http://localhost:8080`)
+- `VITE_GOOGLE_CLIENT_ID` & `VITE_GOOGLE_API_KEY` (Google Drive Picker)
+- `VITE_DROPBOX_APP_KEY` (Dropbox Drop-ins)
+- `FORMATFLOW_AI_LLM_API_KEY`, `FORMATFLOW_AI_LLM_BASE_URL`, `FORMATFLOW_AI_LLM_MODEL` (AI Summarizer & Translate PDF)
+
+### Verification & Tests
 
 ```bash
-# Frontend
-npm install
-npm run dev        # Start Vite dev server
-npm run typecheck  # Run TypeScript compiler check
-npm test           # Run Vitest unit & UI tests
-npm run build      # Build production bundle to dist/
+npm run typecheck
+npm test
 
-# Phase 2 Worker (Python)
-cd services/worker
-python -m pytest -v
-
-# Phase 3 AI Microservice (Python)
-cd services/ai
-python -m pytest -v
+# Python service tests
+python -m pytest -c services/worker/pytest.ini services/worker/tests -v
+python -m pytest -c services/ai/pytest.ini services/ai/tests -v
+python -m pytest -c services/gateway/pytest.ini services/gateway/tests -v
 ```
-
-## Phase 3 (AI Microservice & Advanced Document Features)
-
-### FastAPI AI Microservice (`services/ai/`, port `8001`)
-- **OCR PDF** (`/api/v1/ai/ocr-pdf`): Standard & Advanced OCR tiers via Tesseract + Poppler (with embedded-text fallback when Tesseract isn't installed).
-- **AI Summarizer** (`/api/v1/ai/summarize-pdf`): Generates executive summaries & key points via configured OpenAI-compatible LLM (`FORMATFLOW_AI_LLM_API_KEY`) or local extractive scorer.
-- **Translate PDF** (`/api/v1/ai/translate-pdf`): LLM-powered document translation preserving headings and paragraph breaks.
-- **Remove Background** (`/api/v1/ai/remove-background`): `rembg` / U²-Net cutout (with border-matte fallback).
-- **Upscale Image** (`/api/v1/ai/upscale-image`): 2x / 4x image super-resolution.
-
-### Advanced Browser-Local Tools
-- **PDF Forms** (`/pdf-forms`), **Sign PDF SES/AES** (`/sign-pdf`), **Redact PDF / Smart Redact** (`/redact-pdf`), **Compare PDF** (`/compare-pdf`), **PDF to Markdown** (`/pdf-to-markdown`), **Edit PDF** (`/edit-pdf`), **Crop PDF** (`/crop-pdf`), **Animated GIF Maker** (`/animated-gif`), and **Photo & Meme Studio** (`/meme-generator`).
-
-## Roadmap (Phase 4)
-See `formatflow_project_brief.md` for the full hybrid architecture specification:
-- **Phase 4:** Tauri desktop & mobile packaging, Team/Enterprise presets & SSO, and the public FormatFlow Developer API.

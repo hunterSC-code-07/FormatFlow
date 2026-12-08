@@ -46,3 +46,122 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #3f3f46;
 }
+
+/* FormatFlow desktop intro animation keyframes */
+@keyframes ff-frame-draw {
+  0% {
+    stroke-dashoffset: 84;
+    opacity: 0.2;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes ff-line-draw {
+  0% {
+    stroke-dashoffset: 16;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes ff-dot-pop {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ff-word-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+    letter-spacing: 0.08em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: -0.025em;
+  }
+}
+
+@keyframes ff-sub-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ff-bar-fill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.ff-anim-frame {
+  stroke-dasharray: 84;
+  stroke-dashoffset: 84;
+  animation: ff-frame-draw 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ff-anim-line-1 {
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+  animation: ff-line-draw 320ms cubic-bezier(0.22, 1, 0.36, 1) 180ms forwards;
+}
+
+.ff-anim-line-2 {
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+  animation: ff-line-draw 320ms cubic-bezier(0.22, 1, 0.36, 1) 290ms forwards;
+}
+
+.ff-anim-line-3 {
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+  animation: ff-line-draw 320ms cubic-bezier(0.22, 1, 0.36, 1) 400ms forwards;
+}
+
+.ff-anim-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  opacity: 0;
+  animation: ff-dot-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) 500ms forwards;
+}
+
+.ff-anim-word {
+  opacity: 0;
+  animation: ff-word-reveal 520ms cubic-bezier(0.22, 1, 0.36, 1) 360ms forwards;
+}
+
+.ff-anim-sub {
+  opacity: 0;
+  animation: ff-sub-reveal 440ms cubic-bezier(0.22, 1, 0.36, 1) 620ms forwards;
+}
+
+.ff-anim-bar {
+  transform-origin: left;
+  transform: scaleX(0);
+  animation: ff-bar-fill 1150ms cubic-bezier(0.4, 0, 0.2, 1) 150ms forwards;
+}

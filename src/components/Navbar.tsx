@@ -68,6 +68,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCommandPalette }) => {
             <Link to="/workflows" className={linkClass(location.pathname === '/workflows')}>
               Pipelines
             </Link>
+            <Link to="/enterprise" className={linkClass(location.pathname === '/enterprise')}>
+              Enterprise
+            </Link>
+            <Link
+              to="/developer-api"
+              className={linkClass(location.pathname === '/developer-api')}
+            >
+              API
+            </Link>
           </nav>
         </div>
 
